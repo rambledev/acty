@@ -5,11 +5,10 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-// เกณฑ์การผ่าน
-const REQUIRED_HOURS = {
-  group1: 90,  // กิจกรรมส่วนกลาง
-  group2: 90,  // กิจกรรมคณะ
-  group3: 50,  // กิจกรรมเสรี
+// Pass criteria from the legacy system (category_tb): P = regular, Q = transfer
+const REQUIRED_HOURS_BY_LEVEL = {
+  P: { group1: 72, group2: 72, group3: 36 },
+  Q: { group1: 36, group2: 36, group3: 18 },
 };
 
 export async function GET(
@@ -52,7 +51,8 @@ export async function GET(
 
     student.histories.forEach((history) => {
       const activity = history.activity;
-      const hours = activity.hours || 1; // ถ้าไม่มีกำหนดให้ 1 ชม.
+      // Legacy records may differ from activity.hours, so count what was actually earned
+      const hours = history.hoursEarned;
 
       // รวมชั่วโมงตามกลุ่ม
       if (activity.group === 'CENTRAL') {
@@ -81,6 +81,7 @@ export async function GET(
     const totalHours = hoursByGroup.group1 + hoursByGroup.group2 + hoursByGroup.group3;
 
     // ตรวจสอบสถานะการผ่าน
+    const REQUIRED_HOURS = student.levelGroup === 'Q' ? REQUIRED_HOURS_BY_LEVEL.Q : REQUIRED_HOURS_BY_LEVEL.P;
     const isGroup1Passed = hoursByGroup.group1 >= REQUIRED_HOURS.group1;
     const isGroup2Passed = hoursByGroup.group2 >= REQUIRED_HOURS.group2;
     const isGroup3Passed = hoursByGroup.group3 >= REQUIRED_HOURS.group3;
