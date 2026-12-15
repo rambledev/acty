@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.env*
+*.dump
+*.csv
+certificates
+tsconfig.tsbuildinfo
+npm-debug.log*
