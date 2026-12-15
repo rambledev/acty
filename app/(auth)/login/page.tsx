@@ -33,6 +33,29 @@ function LoginForm() {
     }
   };
 
+  const handleEmpLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setError('');
+    setLoading(true);
+    try {
+      const res  = await fetch('/api/auth/staff-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username: form.get('username'), password: form.get('password') }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'เข้าสู่ระบบไม่สำเร็จ');
+      router.push(data.role === 'ADMIN' ? '/admin/dashboard' : '/emp/dashboard');
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleStaffLogin = async (role: 'ADMIN' | 'EMPLOYEE') => {
     setError('');
     setLoading(true);
@@ -133,14 +156,34 @@ function LoginForm() {
             </div>
 
             {/* ── ปุ่ม staff (เล็กลง ด้านล่าง) ── */}
-            <div className="grid grid-cols-2 gap-2">
+            <form onSubmit={handleEmpLogin} className="space-y-2">
+              <input
+                name="username"
+                required
+                autoComplete="username"
+                placeholder="รหัสผู้ใช้ (เช่น emp-01)"
+                aria-label="รหัสผู้ใช้"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
+              />
+              <input
+                name="password"
+                type="password"
+                required
+                autoComplete="current-password"
+                placeholder="รหัสผ่าน"
+                aria-label="รหัสผ่าน"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
+              />
               <button
-                onClick={() => handleStaffLogin('EMPLOYEE')}
+                type="submit"
                 disabled={loading}
-                className="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 py-2.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
+                className="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 py-2.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
               >
-                เจ้าหน้าที่
+                เข้าสู่ระบบเจ้าหน้าที่
               </button>
+            </form>
+
+            <div className="grid grid-cols-1 gap-2">
               <button
                 onClick={() => handleStaffLogin('ADMIN')}
                 disabled={loading}

@@ -20,6 +20,7 @@ model User {
   department   String?
   stdCode      String?
   empCode      String?
+  password     String? // bcrypt hash, staff username/password login
   centralHours Int        @default(0)
   facultyHours Int        @default(0)
   freeHours    Int        @default(0)
