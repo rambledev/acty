@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { Plus, Search, QrCode, Eye, Edit, Trash2, Calendar, Power, PowerOff, RefreshCw, FileText } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import CreateActivityDialog from '../../../components/activity/CreateActivityDialog';
 import GenerateQRDialog from '../../../components/activity/GenerateQRDialog';
 import QRCodeViewerDialog from '../../../components/activity/QRCodeViewerDialog';
@@ -73,6 +73,7 @@ const statusColors = {
 
 export default function ActivitiesPage() {
   const router = useRouter();
+  const pathname = usePathname(); // /emp/activity or /admin/activity
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -231,7 +232,7 @@ export default function ActivitiesPage() {
 
   // แก้ไขกิจกรรม
   const handleEdit = (activity: Activity) => {
-    router.push(`/employee/activities/${activity.id}/edit`);
+    router.push(`${pathname}/${activity.id}/edit`);
   };
 
   // Toggle QR Code Status
@@ -348,13 +349,13 @@ export default function ActivitiesPage() {
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = url;
-      a.download = `activities_report_${new Date().getTime()}.pdf`;
+      a.download = `activities_report_${new Date().getTime()}.csv`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
       
-      console.log('PDF report downloaded successfully');
+      console.log('CSV report downloaded successfully');
     } catch (error: any) {
       console.error('Error downloading report:', error);
       alert(`เกิดข้อผิดพลาด: ${error.message}`);

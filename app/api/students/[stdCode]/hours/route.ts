@@ -2,14 +2,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { requiredHoursFor } from '@/lib/requirements';
 
 const prisma = new PrismaClient();
 
-// Pass criteria from the legacy system (category_tb): P = regular, Q = transfer
-const REQUIRED_HOURS_BY_LEVEL = {
-  P: { group1: 72, group2: 72, group3: 36 },
-  Q: { group1: 36, group2: 36, group3: 18 },
-};
 
 export async function GET(
   request: NextRequest,
@@ -81,7 +77,7 @@ export async function GET(
     const totalHours = hoursByGroup.group1 + hoursByGroup.group2 + hoursByGroup.group3;
 
     // ตรวจสอบสถานะการผ่าน
-    const REQUIRED_HOURS = student.levelGroup === 'Q' ? REQUIRED_HOURS_BY_LEVEL.Q : REQUIRED_HOURS_BY_LEVEL.P;
+    const REQUIRED_HOURS = requiredHoursFor(student.levelGroup);
     const isGroup1Passed = hoursByGroup.group1 >= REQUIRED_HOURS.group1;
     const isGroup2Passed = hoursByGroup.group2 >= REQUIRED_HOURS.group2;
     const isGroup3Passed = hoursByGroup.group3 >= REQUIRED_HOURS.group3;

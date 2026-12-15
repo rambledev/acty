@@ -2,11 +2,11 @@
 // Usage: npx tsx scripts/create-emp-users.ts <output.csv>
 // Existing empCodes are skipped (their passwords are not reset).
 // The CSV holds plain passwords: hand it out, then delete it. Never commit it.
-import { randomInt } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
+import { genPassword } from '../lib/password';
 
 const UNITS: [group: string, units: string[]][] = [
   ['คณะที่เปิดสอน', [
@@ -29,9 +29,6 @@ const UNITS: [group: string, units: string[]][] = [
   ]],
 ];
 
-// No look-alike characters (0/O, 1/l/I) so passwords can be read off paper
-const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const genPassword = () => Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 
 async function main() {
   const out = process.argv[2];

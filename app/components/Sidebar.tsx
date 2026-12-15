@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, History, LayoutDashboard, UserCircle, Lock, LogOut, Menu, X, Camera, ScanQrCode } from 'lucide-react';
+import { Plus, History, LayoutDashboard, UserCircle, Lock, LogOut, Menu, X, Camera, ScanQrCode, Users, BarChart3 } from 'lucide-react';
 import { useState } from 'react';
 // เพิ่ม import
 import LogoutButton from './LogoutButton';
 
 interface SidebarProps {
-  role: 'employee' | 'student';
+  role: 'admin' | 'employee' | 'student';
 }
 
 export default function Sidebar({ role }: SidebarProps) {
@@ -26,7 +26,14 @@ export default function Sidebar({ role }: SidebarProps) {
     { icon: ScanQrCode, label: 'Scan สะสมกิจกรรม', href: '/student/scan' },
   ];
 
-  const menuItems = role === 'employee' ? employeeMenuItems : studentMenuItems;
+  const adminMenuItems = [
+    { icon: LayoutDashboard, label: 'Dashboard', href: '/admin/dashboard' },
+    { icon: Plus, label: 'กิจกรรม', href: '/admin/activity' },
+    { icon: Users, label: 'ผู้ใช้งาน', href: '/admin/users' },
+    { icon: BarChart3, label: 'รายงาน', href: '/admin/reports' },
+  ];
+
+  const menuItems = role === 'admin' ? adminMenuItems : role === 'employee' ? employeeMenuItems : studentMenuItems;
 
   return (
     <>
@@ -64,7 +71,7 @@ export default function Sidebar({ role }: SidebarProps) {
             <div>
               <h1 className="text-xl font-bold text-gray-800">ACTY</h1>
               <p className="text-xs text-green-600 font-medium">
-                {role === 'employee' ? 'พนักงาน' : 'นักศึกษา'}
+                {role === 'admin' ? 'ผู้ดูแลระบบ' : role === 'employee' ? 'พนักงาน' : 'นักศึกษา'}
               </p>
             </div>
           </div>
@@ -74,7 +81,7 @@ export default function Sidebar({ role }: SidebarProps) {
         <nav className="flex-1 p-4 space-y-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
             
             return (
               <Link

@@ -13,7 +13,7 @@ interface CreateActivityDialogProps {
 const activityTypes = [
   { value: 'CENTRAL', label: 'ส่วนกลาง' },
   { value: 'FACULTY', label: 'คณะ' },
-  { value: 'OPTIONAL', label: 'เสรี' }
+  { value: 'FREE', label: 'เสรี' }
 ];
 
 export default function CreateActivityDialog({ open, onClose, onSuccess }: CreateActivityDialogProps) {

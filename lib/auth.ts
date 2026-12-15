@@ -32,3 +32,8 @@ export async function requireAuth(): Promise<SessionData> {
 
   return session;
 }
+// For admin-only API routes: null means respond 403
+export async function getAdminSession(): Promise<SessionData | null> {
+  const session = await getSession();
+  return session?.user.role === 'ADMIN' ? session : null;
+}

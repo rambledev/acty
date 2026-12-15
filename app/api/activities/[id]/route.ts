@@ -128,7 +128,7 @@ export async function PUT(
         startDate: startDate ? new Date(startDate) : null,
         endDate: endDate ? new Date(endDate) : null,
         group: group || 'CENTRAL',
-        hours: hours || 1,
+        hours: parseInt(String(hours), 10) || 1,
         location: location?.trim() || null,
         organizer: organizer?.trim() || null,
         ...(status && { status }),
