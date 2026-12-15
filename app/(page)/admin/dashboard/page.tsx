@@ -5,6 +5,8 @@ import { CalendarCheck, Users, BarChart3, GraduationCap, ClipboardList, UserCog,
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import WelcomeBanner from '@/app/components/WelcomeBanner';
+import { getRequiredHours } from '@/lib/requirements';
+import CriteriaEditor from './CriteriaEditor';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +36,7 @@ export default async function AdminDashboardPage({
 
   const { user } = session;
   const showWelcome = (await searchParams).welcome === '1';
-  const stats = await getStats();
+  const [stats, criteria] = await Promise.all([getStats(), getRequiredHours()]);
   const fmt = (n: number) => n.toLocaleString('th-TH');
 
   const cards = [
@@ -71,6 +73,8 @@ export default async function AdminDashboardPage({
           </div>
         ))}
       </div>
+
+      <CriteriaEditor criteria={criteria} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {menus.map(({ label, sub, href, Icon }) => (

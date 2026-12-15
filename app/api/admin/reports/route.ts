@@ -4,10 +4,10 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/auth';
 import { csvResponse } from '@/lib/csv';
-import { REQUIRED_HOURS_BY_LEVEL as R } from '@/lib/requirements';
+import { getRequiredHours, RequiredByLevel } from '@/lib/requirements';
 
 // "passed" per student, using the criteria of their level group
-const PASSED = Prisma.sql`CASE WHEN level_group = 'Q'
+const passedSql = (R: RequiredByLevel) => Prisma.sql`CASE WHEN level_group = 'Q'
   THEN "centralHours" >= ${R.Q.group1} AND "facultyHours" >= ${R.Q.group2} AND "freeHours" >= ${R.Q.group3}
   ELSE "centralHours" >= ${R.P.group1} AND "facultyHours" >= ${R.P.group2} AND "freeHours" >= ${R.P.group3} END`;
 
@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
   if (!(await getAdminSession())) return NextResponse.json({ error: 'ไม่มีสิทธิ์เข้าถึง' }, { status: 403 });
 
   try {
+    const R = await getRequiredHours();
+    const PASSED = passedSql(R);
     if (format === 'csv') {
       const where = faculty
         ? Prisma.sql`WHERE coalesce(faculty, ${NO_FACULTY}) = ${faculty}`

@@ -105,6 +105,18 @@ model ActivityHistory {
   @@map("activity_histories")
 }
 
+// Pass criteria per student level group, editable on /admin/dashboard
+model HourCriteria {
+  levelGroup String   @id @map("level_group") // P = regular, Q = transfer
+  centralMin Int      @map("central_min")
+  facultyMin Int      @map("faculty_min")
+  freeMin    Int      @map("free_min")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  updatedBy  Int?     @map("updated_by")
+
+  @@map("hour_criteria")
+}
+
 model FacultyRequirement {
   id         Int    @id @default(autoincrement())
   faculty    String @unique

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Download, Search, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 
 interface FacultyRow { faculty: string; students: number; active: number; passed: number; avg_hours: number }
-interface Summary { total: { students: number; active: number; passed: number }; byFaculty: FacultyRow[] }
+interface Summary { total: { students: number; active: number; passed: number }; byFaculty: FacultyRow[]; criteria: Record<'P' | 'Q', Hours> }
 interface Hours { group1: number; group2: number; group3: number }
 interface StudentReport {
   student: { stdCode: string; name: string; faculty: string | null; program: string | null };
@@ -72,7 +72,11 @@ export default function AdminReportsPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">รายงาน</h1>
-          <p className="text-gray-600">เกณฑ์: ภาคปกติ 72/72/36 ชม. · เทียบโอน 36/36/18 ชม. (ส่วนกลาง/คณะ/เสรี)</p>
+          {summary && (
+            <p className="text-gray-600">
+              เกณฑ์ (ส่วนกลาง/คณะ/เสรี): ภาคปกติ {Object.values(summary.criteria.P).join('/')} ชม. · เทียบโอน {Object.values(summary.criteria.Q).join('/')} ชม.
+            </p>
+          )}
         </div>
         <a href={csvHref()} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
           <Download className="w-5 h-5" /> ดาวน์โหลดชั่วโมงนักศึกษาทั้งหมด (CSV)

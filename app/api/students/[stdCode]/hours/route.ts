@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
-import { requiredHoursFor } from '@/lib/requirements';
+import { getRequiredHours, requiredHoursFor } from '@/lib/requirements';
 
 const prisma = new PrismaClient();
 
@@ -77,7 +77,7 @@ export async function GET(
     const totalHours = hoursByGroup.group1 + hoursByGroup.group2 + hoursByGroup.group3;
 
     // ตรวจสอบสถานะการผ่าน
-    const REQUIRED_HOURS = requiredHoursFor(student.levelGroup);
+    const REQUIRED_HOURS = requiredHoursFor(await getRequiredHours(), student.levelGroup);
     const isGroup1Passed = hoursByGroup.group1 >= REQUIRED_HOURS.group1;
     const isGroup2Passed = hoursByGroup.group2 >= REQUIRED_HOURS.group2;
     const isGroup3Passed = hoursByGroup.group3 >= REQUIRED_HOURS.group3;
