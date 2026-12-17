@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Download, Loader2, Search, Users, Activity, CheckCircle2, Clock, CircleDashed } from 'lucide-react';
 import { getJson } from '@/app/(page)/admin/reports/ReportDrilldown';
 import StudentDetailDialog, { GROUPS } from '@/app/components/reports/StudentDetailDialog';
+import ParticipantsDialog from '@/app/components/activity/ParticipantsDialog';
 
 interface Hours { group1: number; group2: number; group3: number }
 interface Overview {
@@ -15,7 +16,7 @@ interface Overview {
   };
   breakdown: { name: string; students: number; active: number; passed: number; avg_hours: number }[];
   monthly: { month: string; scans: number; students: number }[];
-  top: { id: number; name: string; group: 'CENTRAL' | 'FACULTY' | 'FREE'; participants: number }[];
+  activities: { id: number; name: string; group: 'CENTRAL' | 'FACULTY' | 'FREE'; start: string | null; participants: number }[];
 }
 interface StudentRow {
   std_code: string; title: string | null; name: string; level_group: string | null;
@@ -69,6 +70,8 @@ export default function ExecDashboard({ scopeFaculty }: { scopeFaculty: string |
   const [lookup, setLookup] = useState('');
   const [openStudent, setOpenStudent] = useState<string | null>(null);
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
+  const [activityQuery, setActivityQuery] = useState('');
+  const [openActivity, setOpenActivity] = useState<{ id: number; name: string } | null>(null);
 
   const params = useMemo(() => {
     const p = new URLSearchParams();
@@ -131,6 +134,12 @@ export default function ExecDashboard({ scopeFaculty }: { scopeFaculty: string |
     const q = query.trim().toLowerCase();
     return (students ?? []).filter((s) => !q || s.std_code.includes(q) || `${s.title ?? ''}${s.name}`.toLowerCase().includes(q));
   }, [students, query]);
+
+  const top = (data?.activities ?? []).slice(0, 10);
+  const shownActivities = useMemo(() => {
+    const q = activityQuery.trim().toLowerCase();
+    return (data?.activities ?? []).filter((a) => !q || a.name.toLowerCase().includes(q));
+  }, [data, activityQuery]);
 
   const k = data?.kpi;
   const statusCounts = k ? { passed: k.passed, progress: k.active - k.passed, none: k.students - k.active } : null;
@@ -316,26 +325,78 @@ export default function ExecDashboard({ scopeFaculty }: { scopeFaculty: string |
             </Card>
 
             {/* Top activities */}
-            <Card title="กิจกรรมที่มีผู้เข้าร่วมมากที่สุด" sub="10 อันดับ (นับเฉพาะนักศึกษาในขอบเขตนี้)">
-              {data.top.length === 0 ? (
+            <Card title="กิจกรรมที่มีผู้เข้าร่วมมากที่สุด" sub="10 อันดับ (นับเฉพาะนักศึกษาในขอบเขตนี้) · คลิกเพื่อดูรายชื่อผู้เข้าร่วม">
+              {top.length === 0 ? (
                 <p className="text-sm text-gray-600">ไม่พบข้อมูล</p>
               ) : (
                 <ol className="space-y-2">
-                  {data.top.map((a, i) => (
-                    <li key={a.id} className="text-sm">
-                      <div className="flex justify-between gap-3">
-                        <span className="text-gray-800 truncate" title={a.name}>{i + 1}. {a.name}</span>
-                        <span className="text-gray-900 whitespace-nowrap"><b>{fmt(a.participants)}</b> คน · <span className="text-gray-500">{GROUP_LABEL[a.group]}</span></span>
-                      </div>
-                      <div className="h-1.5 bg-gray-100 rounded-sm mt-1">
-                        <div className="h-1.5 rounded-r" style={{ width: `${pct(a.participants, data.top[0].participants)}%`, background: SERIES }} />
-                      </div>
+                  {top.map((a, i) => (
+                    <li key={a.id}>
+                      <button
+                        onClick={() => setOpenActivity({ id: a.id, name: a.name })}
+                        className="w-full text-left text-sm rounded-lg px-2 py-1 -mx-2 hover:bg-green-50 group"
+                        aria-label={`ดูรายชื่อผู้เข้าร่วม ${a.name}`}
+                      >
+                        <div className="flex justify-between gap-3">
+                          <span className="text-gray-800 truncate group-hover:text-green-700 group-hover:underline" title={a.name}>{i + 1}. {a.name}</span>
+                          <span className="text-gray-900 whitespace-nowrap"><b>{fmt(a.participants)}</b> คน · <span className="text-gray-500">{GROUP_LABEL[a.group]}</span></span>
+                        </div>
+                        <div className="h-1.5 bg-gray-100 rounded-sm mt-1">
+                          <div className="h-1.5 rounded-r" style={{ width: `${pct(a.participants, top[0].participants)}%`, background: SERIES }} />
+                        </div>
+                      </button>
                     </li>
                   ))}
                 </ol>
               )}
             </Card>
           </div>
+
+          {/* Every activity joined by students in scope */}
+          <Card title="กิจกรรมทั้งหมด" sub={`${fmt(data.activities.length)} กิจกรรมที่นักศึกษาในขอบเขตนี้เข้าร่วม · คลิกเพื่อดูรายชื่อผู้เข้าร่วม`}>
+            <input
+              value={activityQuery}
+              onChange={(e) => setActivityQuery(e.target.value)}
+              placeholder="ค้นหาชื่อกิจกรรม"
+              aria-label="ค้นหาชื่อกิจกรรม"
+              className="w-full sm:w-72 mb-3 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+            />
+            {shownActivities.length === 0 ? (
+              <p className="text-sm text-gray-600">ไม่พบข้อมูล</p>
+            ) : (
+              <div className="overflow-auto max-h-96 border rounded-lg">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50 text-gray-600 text-left sticky top-0">
+                    <tr>
+                      <th className="px-3 py-2">กิจกรรม</th>
+                      <th className="px-3 py-2">ประเภท</th>
+                      <th className="px-3 py-2">วันที่จัด</th>
+                      <th className="px-3 py-2 text-right">ผู้เข้าร่วม (คน)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {shownActivities.map((a) => (
+                      <tr key={a.id} className="hover:bg-green-50 cursor-pointer" onClick={() => setOpenActivity({ id: a.id, name: a.name })}>
+                        <td className="px-3 py-2">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setOpenActivity({ id: a.id, name: a.name }); }}
+                            className="text-left text-green-700 hover:underline"
+                          >
+                            {a.name}
+                          </button>
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap">{GROUP_LABEL[a.group]}</td>
+                        <td className="px-3 py-2 whitespace-nowrap text-gray-600">
+                          {a.start ? new Date(a.start).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium' }) : '-'}
+                        </td>
+                        <td className="px-3 py-2 text-right">{fmt(a.participants)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
         </>
       )}
 
@@ -413,6 +474,15 @@ export default function ExecDashboard({ scopeFaculty }: { scopeFaculty: string |
         </Card>
       )}
 
+      {openActivity && (
+        <ParticipantsDialog
+          activityId={String(openActivity.id)}
+          activityName={openActivity.name}
+          filter={params.toString()}
+          onStudent={setOpenStudent}
+          onClose={() => setOpenActivity(null)}
+        />
+      )}
       {openStudent && <StudentDetailDialog stdCode={openStudent} onClose={() => setOpenStudent(null)} />}
     </div>
   );

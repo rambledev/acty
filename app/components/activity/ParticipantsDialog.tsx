@@ -20,15 +20,16 @@ const fmtTime = (iso: string) =>
     timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
 
-export default function ParticipantsDialog({ activityId, activityName, onClose }: {
-  activityId: string; activityName: string; onClose: () => void;
+// filter: extra query string (faculty/program) for report views; onStudent makes the student code clickable
+export default function ParticipantsDialog({ activityId, activityName, onClose, filter = '', onStudent }: {
+  activityId: string; activityName: string; onClose: () => void; filter?: string; onStudent?: (stdCode: string) => void;
 }) {
   const [participants, setParticipants] = useState<Participant[] | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
 
   useEffect(() => {
-    const url = `/api/activities/${activityId}/participants`;
+    const url = `/api/activities/${activityId}/participants${filter && `?${filter}`}`;
     console.log('[ParticipantsDialog][load] START', { activityId });
     fetch(url)
       .then(async (res) => {
@@ -47,7 +48,7 @@ export default function ParticipantsDialog({ activityId, activityName, onClose }
         console.error('[ParticipantsDialog][load] ERROR', { err, activityId });
         setError(err instanceof Error ? err.message : 'ไม่สามารถโหลดรายชื่อได้ กรุณาลองใหม่อีกครั้ง');
       });
-  }, [activityId]);
+  }, [activityId, filter]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -112,7 +113,11 @@ export default function ParticipantsDialog({ activityId, activityName, onClose }
                 {shown.map((p, i) => (
                   <tr key={p.id} className="hover:bg-gray-50">
                     <td className="px-3 py-2 text-gray-500">{i + 1}</td>
-                    <td className="px-3 py-2 font-mono">{p.stdCode}</td>
+                    <td className="px-3 py-2 font-mono">
+                      {onStudent ? (
+                        <button onClick={() => onStudent(p.stdCode)} className="text-green-700 hover:underline">{p.stdCode}</button>
+                      ) : p.stdCode}
+                    </td>
                     <td className="px-3 py-2">{`${p.title ?? ''}${p.name}` || '-'}</td>
                     <td className="px-3 py-2 text-gray-600">{[p.faculty, p.program].filter(Boolean).join(' / ') || '-'}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{fmtTime(p.scannedAt)}</td>

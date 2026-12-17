@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const where = whereSql(filter, PASSED);
     // History queries join tb_student so the same student filter applies (whereSql columns are tb_student-only)
 
-    const [kpiRows, breakdown, monthly, top, activityRows] = await Promise.all([
+    const [kpiRows, breakdown, monthly, activities, activityRows] = await Promise.all([
       prisma.$queryRaw<Kpi[]>`
         SELECT count(*)::int AS students,
                count(*) FILTER (WHERE ${TOTAL} > 0)::int AS active,
@@ -54,11 +54,12 @@ export async function GET(request: NextRequest) {
         FROM activity_histories h JOIN tb_student s ON s.id = h."studentId" ${where}
           AND h."scannedAt" + interval '7 hours' >= date_trunc('month', now() AT TIME ZONE 'Asia/Bangkok') - interval '11 months'
         GROUP BY 1 ORDER BY 1`,
-      prisma.$queryRaw<{ id: number; name: string; group: string; participants: number }[]>`
-        SELECT a.id, a.name, a."group"::text AS "group", count(*)::int AS participants
+      // Every activity with participants in scope, most joined first
+      prisma.$queryRaw<{ id: number; name: string; group: string; start: string | null; participants: number }[]>`
+        SELECT a.id, a.name, a."group"::text AS "group", a."startDate" AS start, count(*)::int AS participants
         FROM activity_histories h JOIN tb_student s ON s.id = h."studentId"
           JOIN activities a ON a.id = h."activityId" ${where}
-        GROUP BY a.id ORDER BY participants DESC, a.id DESC LIMIT 10`,
+        GROUP BY a.id ORDER BY participants DESC, a.id DESC`,
       prisma.$queryRaw<{ activities: number; scans: number }[]>`
         SELECT count(DISTINCT h."activityId")::int AS activities, count(*)::int AS scans
         FROM activity_histories h JOIN tb_student s ON s.id = h."studentId" ${where}`,
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest) {
       kpi: { ...kpiRows[0], ...activityRows[0] },
       breakdown,
       monthly,
-      top,
+      activities,
     };
     console.log('[ReportsOverview][GET] END', { kpi: result.kpi, breakdown: breakdown.length });
     return NextResponse.json(result);
