@@ -4,14 +4,14 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/auth';
 import { genPassword } from '@/lib/password';
-import { staffSelect } from '@/lib/staff';
+import { staffSelect, parseUserInput } from '@/lib/staff';
 
 const FORBIDDEN = { error: 'ไม่มีสิทธิ์เข้าถึง' };
 const NOT_FOUND = { error: 'ไม่พบผู้ใช้' };
 
-async function findStaff(id: number) {
+async function findUser(id: number) {
   return Number.isInteger(id)
-    ? prisma.user.findFirst({ where: { id, role: { in: ['ADMIN', 'EMPLOYEE', 'EXECUTIVE'] } } })
+    ? prisma.user.findUnique({ where: { id } })
     : null;
 }
 
@@ -24,31 +24,28 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!session) return NextResponse.json(FORBIDDEN, { status: 403 });
 
   try {
-    if (!(await findStaff(id))) return NextResponse.json(NOT_FOUND, { status: 404 });
+    const existing = await findUser(id);
+    if (!existing) return NextResponse.json(NOT_FOUND, { status: 404 });
 
     if (body.resetPassword) {
+      // Only username accounts have a password; the rest log in with Google
+      if (!existing.empCode) return NextResponse.json({ error: 'บัญชีนี้เข้าสู่ระบบด้วยอีเมล ไม่มีรหัสผ่าน' }, { status: 400 });
       const password = genPassword();
       await prisma.user.update({ where: { id }, data: { password: await bcrypt.hash(password, 10) } });
       console.log('[AdminUser][PATCH] END password reset', { id });
       return NextResponse.json({ password });
     }
 
-    const name = String(body.name ?? '').trim();
-    if (!name) return NextResponse.json({ error: 'กรุณาระบุชื่อ' }, { status: 400 });
-    const role = body.role === 'ADMIN' || body.role === 'EXECUTIVE' ? body.role : 'EMPLOYEE';
+    const parsed = await parseUserInput(body, id);
+    if ('error' in parsed) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
     // An admin cannot demote themselves and lose access mid-session
-    if (id === session.user.id && role !== 'ADMIN') {
+    if (id === session.user.id && parsed.data.role !== 'ADMIN') {
       return NextResponse.json({ error: 'ไม่สามารถลดสิทธิ์บัญชีของตัวเองได้' }, { status: 400 });
     }
 
     const user = await prisma.user.update({
       where: { id },
-      data: {
-        name, role,
-        title: String(body.title ?? '').trim() || null,
-        faculty: String(body.faculty ?? '').trim() || null,
-        department: String(body.department ?? '').trim() || null,
-      },
+      data: parsed.data,
       select: staffSelect,
     });
     console.log('[AdminUser][PATCH] END', { id });
@@ -59,7 +56,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-// DELETE - remove a staff account; their activities stay (createdBy becomes empty)
+// DELETE - remove a login account (a student record and its hours stay); their activities stay with no creator
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   console.log('[AdminUser][DELETE] START', { id });
@@ -70,7 +67,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   }
 
   try {
-    if (!(await findStaff(id))) return NextResponse.json(NOT_FOUND, { status: 404 });
+    if (!(await findUser(id))) return NextResponse.json(NOT_FOUND, { status: 404 });
     await prisma.$transaction([
       prisma.activity.updateMany({ where: { createdById: id }, data: { createdById: null } }),
       prisma.user.delete({ where: { id } }),
