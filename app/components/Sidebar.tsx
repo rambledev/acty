@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, History, LayoutDashboard, Menu, X, ScanQrCode, Users, BarChart3 } from 'lucide-react';
+import { Plus, History, LayoutDashboard, Menu, X, ScanQrCode, Users, BarChart3, BookOpen } from 'lucide-react';
 import { useState } from 'react';
 import LogoutButton from './LogoutButton';
 
@@ -37,7 +37,11 @@ export default function Sidebar({ role }: SidebarProps) {
     { icon: LayoutDashboard, label: 'Dashboard', href: '/exec/dashboard' },
   ];
 
-  const menuItems = { admin: adminMenuItems, employee: employeeMenuItems, student: studentMenuItems, executive: executiveMenuItems }[role];
+  const base = { admin: '/admin', employee: '/emp', student: '/student', executive: '/exec' }[role];
+  const menuItems = [
+    ...{ admin: adminMenuItems, employee: employeeMenuItems, student: studentMenuItems, executive: executiveMenuItems }[role],
+    { icon: BookOpen, label: 'คู่มือการใช้งาน', href: `${base}/manual` },
+  ];
 
   return (
     <>
