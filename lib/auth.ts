@@ -43,3 +43,13 @@ export async function getReportSession(): Promise<SessionData | null> {
   const session = await getSession();
   return session?.user.role === 'ADMIN' || session?.user.role === 'EXECUTIVE' ? session : null;
 }
+
+// Report scope: faculty = null means the whole university.
+// An EXECUTIVE with a faculty set sees only that faculty (leading "คณะ" dropped to match tb_student).
+// Fails closed: a faculty that matches no students shows no data, never the whole university.
+export async function getReportScope(): Promise<{ session: SessionData; faculty: string | null } | null> {
+  const session = await getReportSession();
+  if (!session) return null;
+  const faculty = session.user.role === 'EXECUTIVE' ? session.user.faculty?.trim().replace(/^คณะ/, '') : '';
+  return { session, faculty: faculty || null };
+}

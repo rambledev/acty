@@ -11,7 +11,7 @@ const NOT_FOUND = { error: 'ไม่พบผู้ใช้' };
 
 async function findStaff(id: number) {
   return Number.isInteger(id)
-    ? prisma.user.findFirst({ where: { id, role: { in: ['ADMIN', 'EMPLOYEE'] } } })
+    ? prisma.user.findFirst({ where: { id, role: { in: ['ADMIN', 'EMPLOYEE', 'EXECUTIVE'] } } })
     : null;
 }
 
@@ -35,7 +35,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const name = String(body.name ?? '').trim();
     if (!name) return NextResponse.json({ error: 'กรุณาระบุชื่อ' }, { status: 400 });
-    const role = body.role === 'ADMIN' ? 'ADMIN' : 'EMPLOYEE';
+    const role = body.role === 'ADMIN' || body.role === 'EXECUTIVE' ? body.role : 'EMPLOYEE';
     // An admin cannot demote themselves and lose access mid-session
     if (id === session.user.id && role !== 'ADMIN') {
       return NextResponse.json({ error: 'ไม่สามารถลดสิทธิ์บัญชีของตัวเองได้' }, { status: 400 });

@@ -1,32 +1,10 @@
 // app/api/admin/reports/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getReportSession } from '@/lib/auth';
+import { getReportScope } from '@/lib/auth';
 import { csvResponse } from '@/lib/csv';
-import { getRequiredHours, RequiredByLevel } from '@/lib/requirements';
-import { TEST_STD_CODES } from '@/lib/test-students';
-
-// "passed" per student, using the criteria of their level group
-const passedSql = (R: RequiredByLevel) => Prisma.sql`(CASE WHEN level_group = 'Q'
-  THEN "centralHours" >= ${R.Q.group1} AND "facultyHours" >= ${R.Q.group2} AND "freeHours" >= ${R.Q.group3}
-  ELSE "centralHours" >= ${R.P.group1} AND "facultyHours" >= ${R.P.group2} AND "freeHours" >= ${R.P.group3} END)`;
-
-const NO_FACULTY = '(ไม่ระบุคณะ)';
-const NO_PROGRAM = '(ไม่ระบุสาขา)';
-const FACULTY = Prisma.sql`coalesce(nullif(faculty, ''), ${NO_FACULTY})`;
-const PROGRAM = Prisma.sql`coalesce(nullif(program, ''), ${NO_PROGRAM})`;
-
-type Filter = { faculty: string | null; program: string | null; status: string | null };
-
-function whereSql({ faculty, program, status }: Filter, PASSED: Prisma.Sql) {
-  const c: Prisma.Sql[] = [Prisma.sql`std_code <> ALL(${TEST_STD_CODES})`]; // never report test students
-  if (faculty) c.push(Prisma.sql`${FACULTY} = ${faculty}`);
-  if (program) c.push(Prisma.sql`${PROGRAM} = ${program}`);
-  if (status === 'passed') c.push(PASSED);
-  if (status === 'failed') c.push(Prisma.sql`NOT ${PASSED}`);
-  return c.length ? Prisma.sql`WHERE ${Prisma.join(c, ' AND ')}` : Prisma.empty;
-}
+import { getRequiredHours } from '@/lib/requirements';
+import { passedSql, FACULTY, PROGRAM, Filter, whereSql } from '@/lib/report-sql';
 
 type StudentRow = {
   std_code: string; title: string | null; name: string; faculty: string; program: string;
@@ -46,7 +24,9 @@ export async function GET(request: NextRequest) {
     status: searchParams.get('status'),
   };
   console.log('[AdminReports][GET] START', { format, ...filter });
-  if (!(await getReportSession())) return NextResponse.json({ error: 'ไม่มีสิทธิ์เข้าถึง' }, { status: 403 });
+  const scope = await getReportScope();
+  if (!scope) return NextResponse.json({ error: 'ไม่มีสิทธิ์เข้าถึง' }, { status: 403 });
+  if (scope.faculty) filter.faculty = scope.faculty; // faculty executives only see their own faculty
   if (filter.status && !['all', 'passed', 'failed'].includes(filter.status)) {
     return NextResponse.json({ error: 'ข้อมูลไม่ถูกต้อง' }, { status: 400 });
   }
@@ -63,7 +43,7 @@ export async function GET(request: NextRequest) {
         FROM tb_student ${where} ORDER BY 4, 5, std_code`;
       if (format !== 'csv') {
         console.log('[AdminReports][GET] END list', { count: students.length });
-        return NextResponse.json({ students, criteria: R });
+        return NextResponse.json({ students, criteria: R, scope: scope.faculty });
       }
       const rows = [
         ['รหัสนักศึกษา', 'ชื่อ-สกุล', 'คณะ', 'สาขา', 'กลุ่ม', 'ส่วนกลาง', 'คณะ', 'เสรี', 'รวม', 'ผลการประเมิน'],
@@ -91,7 +71,7 @@ export async function GET(request: NextRequest) {
       { students: 0, active: 0, passed: 0 },
     );
     console.log('[AdminReports][GET] END', { groups: groups.length, total });
-    return NextResponse.json({ total, groups, criteria: R });
+    return NextResponse.json({ total, groups, criteria: R, scope: scope.faculty });
   } catch (error) {
     console.error('[AdminReports][GET] ERROR', { error, format, ...filter });
     return NextResponse.json({ error: 'ไม่สามารถสร้างรายงานได้ กรุณาลองใหม่อีกครั้ง' }, { status: 500 });

@@ -6,23 +6,29 @@ import type { Prisma, User } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { startSession, homeFor, safeRedirect } from '@/lib/login';
 
-type DemoRole = User['role'];
+// Demo key: a role, or EXECUTIVE_FACULTY (an executive scoped to one faculty)
+type DemoRole = User['role'] | 'EXECUTIVE_FACULTY';
 
 // Test student 553170010138 (copy of a random real student's history); logged in as-is, never overwritten
 const DEMO_STUDENT_EMAIL = 'techo@rmu.ac.th';
 
-const DEMO_USERS: Record<Exclude<DemoRole, 'STUDENT'>, Omit<Prisma.UserCreateInput, 'role'>> = {
+const DEMO_USERS: Record<Exclude<DemoRole, 'STUDENT'>, Prisma.UserCreateInput> = {
   ADMIN: {
-    email: 'admin@rmu.ac.th', name: 'ผู้ดูแลระบบ', title: 'นาย',
+    role: 'ADMIN', email: 'admin@rmu.ac.th', name: 'ผู้ดูแลระบบ', title: 'นาย',
     faculty: 'สำนักงานอธิการบดี', department: 'ฝ่ายเทคโนโลยีสารสนเทศ',
   },
   EMPLOYEE: {
-    email: 'employee@rmu.ac.th', name: 'เจ้าหน้าที่คณะวิทยาศาสตร์และเทคโนโลยี (ทดลอง)', title: 'นาง',
+    role: 'EMPLOYEE', email: 'employee@rmu.ac.th', name: 'เจ้าหน้าที่คณะวิทยาศาสตร์และเทคโนโลยี (ทดลอง)', title: 'นาง',
     faculty: 'คณะวิทยาศาสตร์และเทคโนโลยี', department: 'สำนักงานคณบดี', empCode: 'demo-emp',
   },
   EXECUTIVE: {
-    email: 'executive@rmu.ac.th', name: 'ผู้บริหาร (ทดลอง)', title: 'รศ.ดร.',
-    faculty: 'สำนักงานอธิการบดี', department: 'ผู้บริหารมหาวิทยาลัย',
+    // No faculty = university level
+    role: 'EXECUTIVE', email: 'executive@rmu.ac.th', name: 'ผู้บริหารมหาวิทยาลัย (ทดลอง)', title: 'รศ.ดร.',
+    faculty: null, department: 'สำนักงานอธิการบดี',
+  },
+  EXECUTIVE_FACULTY: {
+    role: 'EXECUTIVE', email: 'executive-sci@rmu.ac.th', name: 'คณบดีคณะวิทยาศาสตร์และเทคโนโลยี (ทดลอง)', title: 'ผศ.ดร.',
+    faculty: 'คณะวิทยาศาสตร์และเทคโนโลยี', department: 'สำนักงานคณบดี',
   },
 };
 
@@ -39,8 +45,8 @@ export async function POST(request: NextRequest) {
       ? await prisma.user.findUnique({ where: { email: DEMO_STUDENT_EMAIL } })
       : await prisma.user.upsert({
           where: { email: DEMO_USERS[demoRole].email },
-          create: { ...DEMO_USERS[demoRole], role: demoRole },
-          update: { ...DEMO_USERS[demoRole], role: demoRole },
+          create: DEMO_USERS[demoRole],
+          update: DEMO_USERS[demoRole],
         });
     if (!user) {
       console.error('[TestLogin][POST] ERROR demo student account missing', { email: DEMO_STUDENT_EMAIL });

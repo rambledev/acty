@@ -7,12 +7,13 @@ import { Suspense } from 'react';
 
 const SHOW_STAFF_LOGIN = false;
 
-type DemoRole = 'STUDENT' | 'EMPLOYEE' | 'ADMIN' | 'EXECUTIVE';
+type DemoRole = 'STUDENT' | 'EMPLOYEE' | 'ADMIN' | 'EXECUTIVE' | 'EXECUTIVE_FACULTY';
 const DEMO_ROLES: { role: DemoRole; label: string; className: string }[] = [
   { role: 'STUDENT',   label: 'นักศึกษา',     className: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700' },
   { role: 'EMPLOYEE',  label: 'เจ้าหน้าที่',    className: 'bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700' },
   { role: 'ADMIN',     label: 'ผู้ดูแลระบบ',   className: 'bg-red-50 hover:bg-red-100 border-red-200 text-red-700' },
-  { role: 'EXECUTIVE', label: 'ผู้บริหาร',     className: 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-700' },
+  { role: 'EXECUTIVE', label: 'ผู้บริหารมหาวิทยาลัย', className: 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-700' },
+  { role: 'EXECUTIVE_FACULTY', label: 'ผู้บริหารคณะ', className: 'bg-orange-50 hover:bg-orange-100 border-orange-200 text-orange-700' },
 ];
 
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -149,7 +150,7 @@ function LoginForm() {
                     key={role}
                     onClick={() => handleDemoLogin(role)}
                     disabled={loading}
-                    className={`py-3 rounded-xl text-sm font-semibold border transition-all active:scale-[.98] disabled:opacity-50 ${className}`}
+                    className={`py-3 rounded-xl text-sm font-semibold border last:odd:col-span-2 transition-all active:scale-[.98] disabled:opacity-50 ${className}`}
                   >
                     {label}
                   </button>

@@ -9,13 +9,13 @@ import { staffSelect } from '@/lib/staff';
 const FORBIDDEN = { error: 'ไม่มีสิทธิ์เข้าถึง' };
 const EMP_CODE = /^[a-z0-9][a-z0-9_-]{1,29}$/;
 
-// GET - list staff accounts (ADMIN / EMPLOYEE)
+// GET - list staff accounts (ADMIN / EMPLOYEE / EXECUTIVE)
 export async function GET() {
   console.log('[AdminUsers][GET] START');
   if (!(await getAdminSession())) return NextResponse.json(FORBIDDEN, { status: 403 });
   try {
     const users = await prisma.user.findMany({
-      where: { role: { in: ['ADMIN', 'EMPLOYEE'] } },
+      where: { role: { in: ['ADMIN', 'EMPLOYEE', 'EXECUTIVE'] } },
       select: staffSelect,
       orderBy: [{ empCode: 'asc' }, { id: 'asc' }],
     });
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
 
   const empCode = String(body.empCode ?? '').trim().toLowerCase();
   const name = String(body.name ?? '').trim();
-  const role = body.role === 'ADMIN' ? 'ADMIN' : 'EMPLOYEE';
+  const role = body.role === 'ADMIN' || body.role === 'EXECUTIVE' ? body.role : 'EMPLOYEE';
   if (!EMP_CODE.test(empCode)) {
     return NextResponse.json({ error: 'รหัสผู้ใช้ต้องเป็น a-z, 0-9, - หรือ _ ยาว 2-30 ตัวอักษร' }, { status: 400 });
   }

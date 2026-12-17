@@ -11,7 +11,7 @@ interface Staff {
   name: string;
   faculty: string | null;
   department: string | null;
-  role: 'ADMIN' | 'EMPLOYEE';
+  role: 'ADMIN' | 'EMPLOYEE' | 'EXECUTIVE';
   lastLoginAt: string | null;
   _count: { activities: number };
 }
@@ -23,7 +23,8 @@ type Dialog =
   | null;
 
 const field = 'w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500';
-const ROLE_LABEL = { ADMIN: 'ผู้ดูแลระบบ', EMPLOYEE: 'เจ้าหน้าที่' };
+const ROLE_LABEL = { ADMIN: 'ผู้ดูแลระบบ', EMPLOYEE: 'เจ้าหน้าที่', EXECUTIVE: 'ผู้บริหาร' };
+const ROLE_BADGE = { ADMIN: 'bg-red-100 text-red-800', EMPLOYEE: 'bg-blue-100 text-blue-800', EXECUTIVE: 'bg-amber-100 text-amber-800' };
 
 async function api(url: string, init?: RequestInit) {
   console.log('[AdminUsersPage][api] START', { url, method: init?.method ?? 'GET' });
@@ -155,7 +156,7 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3">{u.title}{u.name}</td>
                   <td className="px-4 py-3 text-gray-600">{u.faculty ?? '-'}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs ${u.role === 'ADMIN' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${ROLE_BADGE[u.role]}`}>
                       {ROLE_LABEL[u.role]}
                     </span>
                   </td>
@@ -232,7 +233,11 @@ export default function AdminUsersPage() {
                   <select name="role" defaultValue={dialog.user?.role ?? 'EMPLOYEE'} className={field}>
                     <option value="EMPLOYEE">เจ้าหน้าที่</option>
                     <option value="ADMIN">ผู้ดูแลระบบ</option>
+                    <option value="EXECUTIVE">ผู้บริหาร</option>
                   </select>
+                  <span className="block text-xs text-gray-500 mt-1">
+                    ผู้บริหาร: เว้น &quot;หน่วยงาน&quot; ว่าง = ระดับมหาวิทยาลัย, ใส่ชื่อคณะ (เช่น คณะครุศาสตร์) = เห็นเฉพาะคณะนั้น · เข้าสู่ระบบด้วยอีเมล @rmu.ac.th
+                  </span>
                 </label>
                 <div className="flex justify-end gap-3">
                   <button type="button" onClick={() => setDialog(null)} className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200">ยกเลิก</button>

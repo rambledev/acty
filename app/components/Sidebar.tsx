@@ -34,7 +34,6 @@ export default function Sidebar({ role }: SidebarProps) {
 
   const executiveMenuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', href: '/exec/dashboard' },
-    { icon: BarChart3, label: 'รายงาน', href: '/exec/reports' },
   ];
 
   const menuItems = { admin: adminMenuItems, employee: employeeMenuItems, student: studentMenuItems, executive: executiveMenuItems }[role];
