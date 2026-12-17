@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Plus, History, LayoutDashboard, Menu, X, ScanQrCode, Users, BarChart3 } from 'lucide-react';
@@ -70,9 +71,7 @@ export default function Sidebar({ role }: SidebarProps) {
         {/* Header */}
         <div className="p-6 border-b border-green-100 bg-white">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-md">
-              <span className="text-white text-xl font-bold">A</span>
-            </div>
+            <Image src="/rmu-logo.png" alt="ตรามหาวิทยาลัยราชภัฏมหาสารคาม" width={41} height={50} priority />
             <div>
               <h1 className="text-xl font-bold text-gray-800">ACTY</h1>
               <p className="text-xs text-green-600 font-medium">

@@ -7,6 +7,7 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "ACTY - ระบบสะสมชั่วโมงกิจกรรม มรม.",
   description: "ระบบสะสมชั่วโมงกิจกรรม มหาวิทยาลัยราชภัฏมหาสารคาม",
+  icons: { icon: "/rmu-logo.png", apple: "/rmu-logo.png" },
 };
 
 export default function RootLayout({
