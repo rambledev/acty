@@ -102,6 +102,18 @@ function DashboardContent() {
   const g1Pct = Math.min((hours.group1 / required.group1) * 100, 100);
   const g2Pct = Math.min((hours.group2 / required.group2) * 100, 100);
   const g3Pct = Math.min((hours.group3 / required.group3) * 100, 100);
+  // Progress counts only hours that meet each group's requirement, so 100% means every group is passed
+  const counted = Math.min(hours.group1, required.group1) + Math.min(hours.group2, required.group2) + Math.min(hours.group3, required.group3);
+  const floor1 = (n: number) => Math.floor(n * 10) / 10; // floor: never show 100% before it is reached
+  const left = (p: number) => Math.round((100 - p) * 10) / 10;
+  const progress = totalRequired ? floor1((counted / totalRequired) * 100) : 100;
+  const remaining = left(progress);
+  const bar = progress >= 100
+    ? { fill: 'bg-green-500', text: 'text-green-700', label: 'ครบตามเกณฑ์' }
+    : progress >= 50
+      ? { fill: 'bg-yellow-400', text: 'text-yellow-700', label: 'กำลังสะสม' }
+      : { fill: 'bg-red-500', text: 'text-red-700', label: 'ยังสะสมน้อย' };
+  const pctText = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 
   return (
     <>
@@ -124,13 +136,33 @@ function DashboardContent() {
             </div>
           )}
 
-          <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl shadow-lg p-6 text-white">
-            <h3 className="text-sm font-medium mb-2 opacity-90">ชั่วโมงสะสมทั้งหมด</h3>
-            <p className="text-5xl font-bold mb-2">{hours.total}</p>
-            <p className="text-sm opacity-90">จาก {totalRequired} ชั่วโมง</p>
-            <div className="mt-4 bg-white/20 rounded-full h-2 overflow-hidden">
-              <div className="bg-white h-full rounded-full transition-all duration-500" style={{ width: `${Math.min((hours.total / totalRequired) * 100, 100)}%` }} />
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-medium text-gray-600 mb-2">ชั่วโมงสะสมทั้งหมด</h3>
+                <p className="text-5xl font-bold text-gray-900 mb-2">{hours.total}</p>
+                <p className="text-sm text-gray-600">จาก {totalRequired} ชั่วโมง</p>
+              </div>
+              <div className="text-right">
+                <p className={`text-4xl font-bold ${bar.text}`}>{pctText(progress)}</p>
+                <p className="text-sm text-gray-600">
+                  {progress >= 100 ? 'ผ่านเกณฑ์ครบแล้ว' : <>เหลืออีก <b className="text-gray-900">{pctText(remaining)}</b> จึงจะผ่าน</>}
+                </p>
+              </div>
             </div>
+            <div
+              className="mt-4 bg-gray-100 rounded-full h-4 overflow-hidden"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-label={`สะสมแล้ว ${pctText(progress)} ${bar.label}`}
+            >
+              <div className={`${bar.fill} h-full rounded-full transition-all duration-500`} style={{ width: `${progress}%` }} />
+            </div>
+            <p className="text-xs text-gray-500 mt-2">
+              {bar.label} · นับเฉพาะชั่วโมงที่ไม่เกินเกณฑ์ของแต่ละกลุ่ม (ชั่วโมงที่เกินในกลุ่มหนึ่งใช้แทนกลุ่มอื่นไม่ได้)
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
@@ -150,7 +182,9 @@ function DashboardContent() {
                   <div className={`bg-gradient-to-r from-${color}-400 to-${color}-500 h-full rounded-full transition-all duration-500`} style={{ width: `${pct}%` }} />
                 </div>
                 <p className="text-sm text-gray-600 mt-3 font-medium">
-                  {passed ? '✅ ผ่านเกณฑ์แล้ว' : `ต้องสะสมอีก ${req - h} ชม.`}
+                  {passed
+                    ? '✅ ผ่านเกณฑ์แล้ว (100%)'
+                    : `สะสมแล้ว ${pctText(floor1(pct))} · ต้องสะสมอีก ${req - h} ชม. (${pctText(left(floor1(pct)))})`}
                 </p>
               </div>
             ))}
