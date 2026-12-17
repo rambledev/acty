@@ -8,7 +8,7 @@ import type { RequiredByLevel } from '@/lib/requirements';
 const LEVELS = [['P', 'ภาคปกติ'], ['Q', 'เทียบโอน']] as const;
 const GROUPS = [['group1', 'ส่วนกลาง'], ['group2', 'คณะ'], ['group3', 'เสรี']] as const;
 
-export default function CriteriaEditor({ criteria }: { criteria: RequiredByLevel }) {
+export default function CriteriaEditor({ criteria, readOnly = false }: { criteria: RequiredByLevel; readOnly?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -55,7 +55,7 @@ export default function CriteriaEditor({ criteria }: { criteria: RequiredByLevel
           <h2 className="text-lg font-bold text-gray-900">เกณฑ์การผ่านกิจกรรม</h2>
           <p className="text-sm text-gray-500">จำนวนชั่วโมงขั้นต่ำที่ต้องสะสมในแต่ละประเภท</p>
         </div>
-        {!editing && (
+        {!editing && !readOnly && (
           <button onClick={() => setEditing(true)} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm">
             <Pencil className="w-4 h-4" /> แก้ไขเกณฑ์
           </button>

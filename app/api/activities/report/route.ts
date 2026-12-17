@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { csvResponse } from '@/lib/csv';
+import { realHistory } from '@/lib/test-students';
 
 const GROUP = { CENTRAL: 'ส่วนกลาง', FACULTY: 'คณะ', FREE: 'เสรี' } as const;
 const STATUS = { ACTIVE: 'เปิด', INACTIVE: 'ปิด', CANCELLED: 'ยกเลิก' } as const;
@@ -18,7 +19,7 @@ export async function GET() {
   try {
     const activities = await prisma.activity.findMany({
       where: session.user.role === 'ADMIN' ? {} : { createdById: session.user.id },
-      include: { _count: { select: { activityHistories: true } } },
+      include: { _count: { select: { activityHistories: { where: realHistory } } } },
       orderBy: { startDate: 'desc' },
     });
     const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');

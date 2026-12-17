@@ -1,36 +1,51 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { Suspense } from 'react';
 
-function LoginForm() {
-  const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState('');
-  const router       = useRouter();
-  const searchParams = useSearchParams();
-  const redirectTo   = searchParams.get('redirect');
+const SHOW_STAFF_LOGIN = false;
 
-  const handleStudentLogin = async () => {
-    setError('');
+type DemoRole = 'STUDENT' | 'EMPLOYEE' | 'ADMIN' | 'EXECUTIVE';
+const DEMO_ROLES: { role: DemoRole; label: string; className: string }[] = [
+  { role: 'STUDENT',   label: 'นักศึกษา',     className: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700' },
+  { role: 'EMPLOYEE',  label: 'เจ้าหน้าที่',    className: 'bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700' },
+  { role: 'ADMIN',     label: 'ผู้ดูแลระบบ',   className: 'bg-red-50 hover:bg-red-100 border-red-200 text-red-700' },
+  { role: 'EXECUTIVE', label: 'ผู้บริหาร',     className: 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-700' },
+];
+
+const GOOGLE_ERRORS: Record<string, string> = {
+  domain: 'กรุณาเข้าสู่ระบบด้วยบัญชี @rmu.ac.th',
+  not_registered: 'ไม่พบข้อมูลผู้ใช้ในระบบ กรุณาติดต่อเจ้าหน้าที่',
+  cancelled: 'ยกเลิกการเข้าสู่ระบบแล้ว',
+  expired: 'หมดเวลาการเข้าสู่ระบบ กรุณาลองใหม่อีกครั้ง',
+  unavailable: 'ระบบกำลังดำเนินการ กรุณาลองใหม่อีกครั้ง',
+  failed: 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+};
+
+function LoginForm() {
+  const searchParams = useSearchParams();
+  const errorCode    = searchParams.get('error');
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState(errorCode ? GOOGLE_ERRORS[errorCode] ?? GOOGLE_ERRORS.failed : '');
+  const router       = useRouter();
+  const redirectTo   = searchParams.get('redirect');
+  const [showStaff, setShowStaff] = useState(false);
+
+  // Close the staff modal with Escape
+  useEffect(() => {
+    if (!showStaff) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !loading && setShowStaff(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showStaff, loading]);
+
+  // Full-page redirect to Google; the callback sets the session cookie
+  const handleGoogleLogin = () => {
+    console.log('[LoginPage][handleGoogleLogin] START', { redirectTo });
     setLoading(true);
-    try {
-      const res  = await fetch('/api/auth/test-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ role: 'STUDENT' }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'เข้าสู่ระบบไม่สำเร็จ');
-      router.push(redirectTo || '/student/dashboard');
-      router.refresh();
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    window.location.href = `/api/auth/google${redirectTo ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`;
   };
 
   const handleEmpLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -56,7 +71,9 @@ function LoginForm() {
     }
   };
 
-  const handleStaffLogin = async (role: 'ADMIN' | 'EMPLOYEE') => {
+  // Demo login for presentations: one click per role, no password
+  const handleDemoLogin = async (role: DemoRole) => {
+    console.log('[LoginPage][handleDemoLogin] START', { role });
     setError('');
     setLoading(true);
     try {
@@ -64,15 +81,22 @@ function LoginForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ role }),
+        body: JSON.stringify({ role, redirect: redirectTo }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'เข้าสู่ระบบไม่สำเร็จ');
-      router.push(role === 'ADMIN' ? '/admin/dashboard' : '/emp/dashboard');
+      if (process.env.NODE_ENV === 'development') {
+        console.group('[DEV] API Response');
+        console.log('URL:', '/api/auth/test-login');
+        console.log('Response:', data);
+        console.groupEnd();
+      }
+      if (!res.ok) throw new Error(data.error || 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+      console.log('[LoginPage][handleDemoLogin] END', { redirect: data.redirect });
+      router.push(data.redirect);
       router.refresh();
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
+    } catch (err) {
+      console.error('[LoginPage][handleDemoLogin] ERROR', { err, role });
+      setError(err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
       setLoading(false);
     }
   };
@@ -110,17 +134,40 @@ function LoginForm() {
             )}
 
             {/* Error */}
-            {error && (
+            {error && !showStaff && (
               <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 text-red-700 text-sm">
                 {error}
               </div>
             )}
 
+            {/* ── Demo: present the system without a real login ── */}
+            <div className="space-y-2">
+              <p className="text-xs text-gray-400 font-medium uppercase tracking-wider text-center">ทดลองใช้งานระบบ</p>
+              <div className="grid grid-cols-2 gap-2">
+                {DEMO_ROLES.map(({ role, label, className }) => (
+                  <button
+                    key={role}
+                    onClick={() => handleDemoLogin(role)}
+                    disabled={loading}
+                    className={`py-3 rounded-xl text-sm font-semibold border transition-all active:scale-[.98] disabled:opacity-50 ${className}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-px bg-gray-100" />
+              <span className="text-xs text-gray-300">เข้าสู่ระบบจริง</span>
+              <div className="flex-1 h-px bg-gray-100" />
+            </div>
+
             {/* ── ปุ่มหลัก: นักศึกษา ── */}
             <div className="space-y-2">
               <p className="text-xs text-gray-400 font-medium uppercase tracking-wider text-center">นักศึกษา</p>
               <button
-                onClick={handleStudentLogin}
+                onClick={handleGoogleLogin}
                 disabled={loading}
                 className="w-full relative bg-white border-2 border-gray-200 hover:border-emerald-400 rounded-2xl px-4 py-4 flex items-center gap-4 transition-all hover:shadow-md active:scale-[.98] disabled:opacity-50 group"
               >
@@ -155,11 +202,44 @@ function LoginForm() {
               <div className="flex-1 h-px bg-gray-100" />
             </div>
 
-            {/* ── ปุ่ม staff (เล็กลง ด้านล่าง) ── */}
-            <form onSubmit={handleEmpLogin} className="space-y-2">
+            {/* ── staff: opens username/password modal (hidden for now; flip SHOW_STAFF_LOGIN to bring it back) ── */}
+            {SHOW_STAFF_LOGIN && <button
+              onClick={() => { setError(''); setShowStaff(true); }}
+              disabled={loading}
+              className="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 py-2.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
+            >
+              สำหรับเจ้าหน้าที่
+            </button>}
+
+
+
+          </div>
+        </div>
+
+      </div>
+
+      {/* Staff login modal */}
+      {showStaff && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+          onClick={() => !loading && setShowStaff(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="staff-login-title"
+            className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="staff-login-title" className="text-lg font-bold text-gray-800">เข้าสู่ระบบเจ้าหน้าที่</h2>
+            {error && (
+              <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-red-700 text-sm">{error}</div>
+            )}
+            <form onSubmit={handleEmpLogin} className="space-y-3">
               <input
                 name="username"
                 required
+                autoFocus
                 autoComplete="username"
                 placeholder="รหัสผู้ใช้ (เช่น emp-01)"
                 aria-label="รหัสผู้ใช้"
@@ -174,34 +254,27 @@ function LoginForm() {
                 aria-label="รหัสผ่าน"
                 className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
               />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 py-2.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
-              >
-                เข้าสู่ระบบเจ้าหน้าที่
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowStaff(false)}
+                  disabled={loading}
+                  className="flex-1 border border-gray-200 text-gray-600 hover:bg-gray-50 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
+                >
+                  {loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
+                </button>
+              </div>
             </form>
-
-            <div className="grid grid-cols-1 gap-2">
-              <button
-                onClick={() => handleStaffLogin('ADMIN')}
-                disabled={loading}
-                className="bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 py-2.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
-              >
-                ผู้ดูแลระบบ
-              </button>
-            </div>
-
-            {/* หมายเหตุ demo */}
-            <p className="text-center text-xs text-gray-300">
-              Demo — Google OAuth จะเปิดใช้เมื่อโดเมนพร้อม
-            </p>
-
           </div>
         </div>
-
-      </div>
+      )}
     </div>
   );
 }

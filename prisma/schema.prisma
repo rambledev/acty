@@ -168,4 +168,5 @@ enum UserRole {
   ADMIN
   EMPLOYEE
   STUDENT
+  EXECUTIVE // read-only dashboard and reports
 }

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { realHistory } from '@/lib/test-students';
 
 export async function GET(request: NextRequest) {
   try {
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
         },
         _count: {
           select: {
-            activityHistories: true,
+            activityHistories: { where: realHistory },
             qrCodes: true,
           },
         },
@@ -200,7 +201,7 @@ export async function POST(request: NextRequest) {
         },
         _count: {
           select: {
-            activityHistories: true,
+            activityHistories: { where: realHistory },
             qrCodes: true,
           },
         },

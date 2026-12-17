@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from 'jose';
 const secretKey = process.env.SESSION_SECRET || 'your-super-secret-session-key-change-this';
 const encodedKey = new TextEncoder().encode(secretKey);
 
-export type UserRole = 'ADMIN' | 'EMPLOYEE' | 'STUDENT';
+export type UserRole = 'ADMIN' | 'EMPLOYEE' | 'STUDENT' | 'EXECUTIVE';
 
 export interface SessionData {
   user: {

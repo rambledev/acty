@@ -37,3 +37,9 @@ export async function getAdminSession(): Promise<SessionData | null> {
   const session = await getSession();
   return session?.user.role === 'ADMIN' ? session : null;
 }
+
+// Admin or executive (read-only reports)
+export async function getReportSession(): Promise<SessionData | null> {
+  const session = await getSession();
+  return session?.user.role === 'ADMIN' || session?.user.role === 'EXECUTIVE' ? session : null;
+}

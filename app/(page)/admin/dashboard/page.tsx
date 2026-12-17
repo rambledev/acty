@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import WelcomeBanner from '@/app/components/WelcomeBanner';
 import { getRequiredHours } from '@/lib/requirements';
 import CriteriaEditor from './CriteriaEditor';
+import { realStudent, realHistory } from '@/lib/test-students';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,11 +16,11 @@ async function getStats() {
   // Today in Bangkok, as a UTC instant
   const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) + 'T00:00:00+07:00');
   const [students, activities, activeActivities, staff, scansToday] = await Promise.all([
-    prisma.student.count(),
+    prisma.student.count({ where: realStudent }),
     prisma.activity.count(),
     prisma.activity.count({ where: { status: 'ACTIVE' } }),
     prisma.user.count({ where: { role: { in: ['ADMIN', 'EMPLOYEE'] } } }),
-    prisma.activityHistory.count({ where: { scannedAt: { gte: today } } }),
+    prisma.activityHistory.count({ where: { scannedAt: { gte: today }, ...realHistory } }),
   ]);
   const stats = { students, activities, activeActivities, staff, scansToday };
   console.log('[AdminDashboard][getStats] END', stats);
@@ -32,7 +33,9 @@ export default async function AdminDashboardPage({
   searchParams: Promise<{ welcome?: string }>;
 }) {
   const session = await getSession();
-  if (!session || session.user.role !== 'ADMIN') redirect('/login');
+  // Shared with /exec/dashboard: executives get a read-only view
+  if (!session || (session.user.role !== 'ADMIN' && session.user.role !== 'EXECUTIVE')) redirect('/login');
+  const isAdmin = session.user.role === 'ADMIN';
 
   const { user } = session;
   const showWelcome = (await searchParams).welcome === '1';
@@ -46,11 +49,13 @@ export default async function AdminDashboardPage({
     { label: 'การสแกนวันนี้', value: fmt(stats.scansToday), sub: 'ครั้ง', Icon: ScanLine },
   ];
 
-  const menus = [
-    { label: 'จัดการกิจกรรม', sub: 'สร้าง แก้ไข เปิด/ปิด QR', href: '/admin/activity', Icon: CalendarCheck },
-    { label: 'จัดการผู้ใช้', sub: 'เพิ่ม แก้ไข ลบ รีเซ็ตรหัสผ่าน', href: '/admin/users', Icon: Users },
-    { label: 'รายงาน', sub: 'สรุปผลตามคณะ ค้นหานักศึกษา', href: '/admin/reports', Icon: BarChart3 },
-  ];
+  const menus = isAdmin
+    ? [
+        { label: 'จัดการกิจกรรม', sub: 'สร้าง แก้ไข เปิด/ปิด QR', href: '/admin/activity', Icon: CalendarCheck },
+        { label: 'จัดการผู้ใช้', sub: 'เพิ่ม แก้ไข ลบ รีเซ็ตรหัสผ่าน', href: '/admin/users', Icon: Users },
+        { label: 'รายงาน', sub: 'สรุปผลตามคณะ ค้นหานักศึกษา', href: '/admin/reports', Icon: BarChart3 },
+      ]
+    : [{ label: 'รายงาน', sub: 'สรุปผลตามคณะ ค้นหานักศึกษา', href: '/exec/reports', Icon: BarChart3 }];
 
   return (
     <div className="p-6 space-y-6">
@@ -58,7 +63,7 @@ export default async function AdminDashboardPage({
 
       <div>
         <h1 className="text-2xl font-bold text-gray-900">สวัสดี, {user.fullName}</h1>
-        <p className="text-gray-600">ผู้ดูแลระบบ</p>
+        <p className="text-gray-600">{isAdmin ? 'ผู้ดูแลระบบ' : 'ผู้บริหาร'}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -74,7 +79,7 @@ export default async function AdminDashboardPage({
         ))}
       </div>
 
-      <CriteriaEditor criteria={criteria} />
+      <CriteriaEditor criteria={criteria} readOnly={!isAdmin} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {menus.map(({ label, sub, href, Icon }) => (

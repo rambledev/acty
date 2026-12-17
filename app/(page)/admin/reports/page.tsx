@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Download, Search, Loader2, CheckCircle2, XCircle } from 'lucide-react';
+import ReportDrilldown, { getJson } from './ReportDrilldown';
 
-interface FacultyRow { faculty: string; students: number; active: number; passed: number; avg_hours: number }
-interface Summary { total: { students: number; active: number; passed: number }; byFaculty: FacultyRow[]; criteria: Record<'P' | 'Q', Hours> }
+type Criteria = Record<'P' | 'Q', Hours>;
 interface Hours { group1: number; group2: number; group3: number }
 interface StudentReport {
   student: { stdCode: string; name: string; faculty: string | null; program: string | null };
@@ -14,39 +14,14 @@ interface StudentReport {
   recentActivities: { id: number; name: string; groupName: string; hours: number; date: string }[];
 }
 
-const fmt = (n: number) => n.toLocaleString('th-TH');
-const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : '-');
 const GROUPS: [keyof Hours, string][] = [['group1', 'ส่วนกลาง'], ['group2', 'คณะ'], ['group3', 'เสรี']];
 
-async function getJson(url: string) {
-  console.log('[AdminReportsPage][getJson] START', { url });
-  const res = await fetch(url);
-  const data = await res.json();
-  if (process.env.NODE_ENV === 'development') {
-    console.group('[DEV] API Response');
-    console.log('URL:', url);
-    console.log('Response:', data);
-    console.groupEnd();
-  }
-  if (!res.ok) {
-    console.error('[AdminReportsPage][getJson] ERROR', { url, status: res.status });
-    throw new Error(res.status === 404 ? 'ไม่พบข้อมูล' : 'กรุณาลองใหม่อีกครั้ง');
-  }
-  console.log('[AdminReportsPage][getJson] END', { url });
-  return data;
-}
-
 export default function AdminReportsPage() {
-  const [summary, setSummary] = useState<Summary | null>(null);
-  const [summaryError, setSummaryError] = useState('');
+  const [criteria, setCriteria] = useState<Criteria | null>(null);
   const [stdCode, setStdCode] = useState('');
   const [report, setReport] = useState<StudentReport | null>(null);
   const [lookupError, setLookupError] = useState('');
   const [searching, setSearching] = useState(false);
-
-  useEffect(() => {
-    getJson('/api/admin/reports').then(setSummary).catch((e) => setSummaryError(e.message));
-  }, []);
 
   const lookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,28 +32,27 @@ export default function AdminReportsPage() {
     setReport(null);
     try {
       setReport(await getJson(`/api/students/${encodeURIComponent(code)}/hours`));
-    } catch (err: any) {
-      setLookupError(err.message === 'ไม่พบข้อมูล' ? 'ไม่พบรหัสนักศึกษานี้' : err.message);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'กรุณาลองใหม่อีกครั้ง';
+      setLookupError(message === 'ไม่พบข้อมูล' ? 'ไม่พบรหัสนักศึกษานี้' : message);
     } finally {
       setSearching(false);
     }
   };
-
-  const csvHref = (faculty?: string) =>
-    `/api/admin/reports?format=csv${faculty ? `&faculty=${encodeURIComponent(faculty)}` : ''}`;
 
   return (
     <div className="p-6 space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">รายงาน</h1>
-          {summary && (
+          {criteria && (
             <p className="text-gray-600">
-              เกณฑ์ (ส่วนกลาง/คณะ/เสรี): ภาคปกติ {Object.values(summary.criteria.P).join('/')} ชม. · เทียบโอน {Object.values(summary.criteria.Q).join('/')} ชม.
+              เกณฑ์ (ส่วนกลาง/คณะ/เสรี): ภาคปกติ {Object.values(criteria.P).join('/')} ชม. · เทียบโอน {Object.values(criteria.Q).join('/')} ชม.
             </p>
           )}
         </div>
-        <a href={csvHref()} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download, not a page */}
+        <a href="/api/admin/reports?format=csv" className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
           <Download className="w-5 h-5" /> ดาวน์โหลดชั่วโมงนักศึกษาทั้งหมด (CSV)
         </a>
       </div>
@@ -138,60 +112,7 @@ export default function AdminReportsPage() {
         )}
       </section>
 
-      {/* Summary by faculty */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-bold text-gray-900">สรุปตามคณะ</h2>
-        {summaryError && <p className="text-gray-600">{summaryError}</p>}
-        {!summary && !summaryError && <Loader2 className="w-6 h-6 animate-spin text-green-600" />}
-        {summary && (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {[
-                ['นักศึกษาทั้งหมด', fmt(summary.total.students)],
-                ['มีชั่วโมงกิจกรรม', `${fmt(summary.total.active)} (${pct(summary.total.active, summary.total.students)})`],
-                ['ผ่านเกณฑ์', `${fmt(summary.total.passed)} (${pct(summary.total.passed, summary.total.students)})`],
-              ].map(([label, value]) => (
-                <div key={label} className="bg-white rounded-xl border border-gray-200 p-5">
-                  <p className="text-sm text-gray-600">{label}</p>
-                  <p className="text-2xl font-bold text-gray-900">{value}</p>
-                </div>
-              ))}
-            </div>
-            <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-gray-600 text-left">
-                  <tr>
-                    <th className="px-4 py-3">คณะ</th>
-                    <th className="px-4 py-3 text-right">นักศึกษา</th>
-                    <th className="px-4 py-3 text-right">มีชั่วโมง</th>
-                    <th className="px-4 py-3 text-right">ผ่านเกณฑ์</th>
-                    <th className="px-4 py-3 text-right">% ผ่าน</th>
-                    <th className="px-4 py-3 text-right">ชม. เฉลี่ย</th>
-                    <th className="px-4 py-3"><span className="sr-only">ดาวน์โหลด</span></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {summary.byFaculty.map((f) => (
-                    <tr key={f.faculty} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">{f.faculty}</td>
-                      <td className="px-4 py-3 text-right">{fmt(f.students)}</td>
-                      <td className="px-4 py-3 text-right">{fmt(f.active)}</td>
-                      <td className="px-4 py-3 text-right">{fmt(f.passed)}</td>
-                      <td className="px-4 py-3 text-right">{pct(f.passed, f.students)}</td>
-                      <td className="px-4 py-3 text-right">{fmt(f.avg_hours)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <a href={csvHref(f.faculty)} className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-                          <Download className="w-4 h-4" /> CSV
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
+      <ReportDrilldown onCriteria={setCriteria} />
     </div>
   );
 }

@@ -3,6 +3,25 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import LogoutButton from '@/app/components/LogoutButton';
 import WelcomeBanner from '@/app/components/WelcomeBanner';
+import { prisma } from '@/lib/prisma';
+import { realHistory } from '@/lib/test-students';
+
+export const dynamic = 'force-dynamic';
+
+// Counts for activities created by this staff member
+async function getStats(userId: number) {
+  console.log('[EmployeeDashboard][getStats] START', { userId });
+  const mine = { createdById: userId };
+  const [activities, activeActivities, students, activeQr] = await Promise.all([
+    prisma.activity.count({ where: mine }),
+    prisma.activity.count({ where: { ...mine, status: 'ACTIVE' } }),
+    prisma.activityHistory.findMany({ where: { activity: mine, ...realHistory }, distinct: ['studentId'], select: { studentId: true } }).then((r) => r.length),
+    prisma.qRCode.count({ where: { activity: mine, isActive: true } }),
+  ]);
+  const stats = { activities, activeActivities, students, activeQr };
+  console.log('[EmployeeDashboard][getStats] END', stats);
+  return stats;
+}
 
 export default async function EmployeeDashboardPage({
   searchParams,
@@ -16,6 +35,8 @@ export default async function EmployeeDashboardPage({
   const { user } = session;
   const params = await searchParams;
   const showWelcome = params.welcome === '1';
+  const stats = await getStats(user.id);
+  const fmt = (n: number) => n.toLocaleString('th-TH');
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
@@ -64,10 +85,10 @@ export default async function EmployeeDashboardPage({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
           {[
-            { label: 'กิจกรรมที่ดูแล',           value: '12',  sub: 'กิจกรรมทั้งหมด',    color: 'purple' },
-            { label: 'กิจกรรมที่กำลังดำเนินการ', value: '5',   sub: 'กิจกรรม',           color: 'emerald' },
-            { label: 'นักศึกษาที่เข้าร่วม',      value: '324', sub: 'คน',                color: 'amber' },
-            { label: 'QR Code ที่ใช้งาน',         value: '18',  sub: 'QR Code',           color: 'rose' },
+            { label: 'กิจกรรมที่ดูแล',           value: fmt(stats.activities),       sub: 'กิจกรรมทั้งหมด', color: 'purple' },
+            { label: 'กิจกรรมที่กำลังดำเนินการ', value: fmt(stats.activeActivities), sub: 'กิจกรรม',        color: 'emerald' },
+            { label: 'นักศึกษาที่เข้าร่วม',      value: fmt(stats.students),         sub: 'คน',             color: 'amber' },
+            { label: 'QR Code ที่ใช้งาน',         value: fmt(stats.activeQr),         sub: 'QR Code',        color: 'rose' },
           ].map(({ label, value, sub, color }) => (
             <div key={label} className={`bg-white rounded-2xl shadow-lg p-6 border-2 border-${color}-100`}>
               <h3 className="text-sm font-semibold text-gray-700 mb-4">{label}</h3>

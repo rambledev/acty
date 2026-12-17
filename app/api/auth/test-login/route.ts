@@ -1,151 +1,57 @@
 // app/api/auth/test-login/route.ts
+// Demo login for presenting the system: one fixed demo account per role, no password.
+// shortcut: anyone can call this; remove or guard it before real users rely on the system.
 import { NextRequest, NextResponse } from 'next/server';
+import type { Prisma, User } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { encrypt } from '@/lib/session';
-import { cookies } from 'next/headers';
+import { startSession, homeFor, safeRedirect } from '@/lib/login';
 
-interface TestUserData {
-  email: string;
-  name: string;
-  role: 'ADMIN' | 'EMPLOYEE' | 'STUDENT';
-  title?: string;
-  faculty?: string;
-  department?: string;
-  program?: string;
-  stdCode?: string;
-  empCode?: string;
-}
+type DemoRole = User['role'];
 
-const testUsers: Record<string, TestUserData> = {
+// Test student 553170010138 (copy of a random real student's history); logged in as-is, never overwritten
+const DEMO_STUDENT_EMAIL = 'techo@rmu.ac.th';
+
+const DEMO_USERS: Record<Exclude<DemoRole, 'STUDENT'>, Omit<Prisma.UserCreateInput, 'role'>> = {
   ADMIN: {
-    email: 'admin@rmu.ac.th',
-    name: 'ผู้ดูแลระบบ',
-    role: 'ADMIN',
-    title: 'นาย',
-    faculty: 'สำนักงานอธิการบดี',
-    department: 'ฝ่ายเทคโนโลยีสารสนเทศ'
+    email: 'admin@rmu.ac.th', name: 'ผู้ดูแลระบบ', title: 'นาย',
+    faculty: 'สำนักงานอธิการบดี', department: 'ฝ่ายเทคโนโลยีสารสนเทศ',
   },
   EMPLOYEE: {
-    email: 'employee@rmu.ac.th', 
-    name: 'เจ้าหน้าที่ทดสอบ',
-    role: 'EMPLOYEE',
-    title: 'นาง',
-    faculty: 'คณะวิทยาศาสตร์และเทคโนโลยี',
-    department: 'วิทยาการคอมพิวเตอร์',
-    empCode: 'EMP001'
+    email: 'employee@rmu.ac.th', name: 'เจ้าหน้าที่คณะวิทยาศาสตร์และเทคโนโลยี (ทดลอง)', title: 'นาง',
+    faculty: 'คณะวิทยาศาสตร์และเทคโนโลยี', department: 'สำนักงานคณบดี', empCode: 'demo-emp',
   },
-  STUDENT: {
-    email: 'student@rmu.ac.th',
-    name: 'นักศึกษาทดสอบ',  
-    role: 'STUDENT',
-    title: 'นาง',
-    faculty: 'คณะวิทยาศาสตร์และเทคโนโลยี',
-    program: 'วิทยาการคอมพิวเตอร์',
-    stdCode: 'STD001'
-  }
+  EXECUTIVE: {
+    email: 'executive@rmu.ac.th', name: 'ผู้บริหาร (ทดลอง)', title: 'รศ.ดร.',
+    faculty: 'สำนักงานอธิการบดี', department: 'ผู้บริหารมหาวิทยาลัย',
+  },
 };
 
 export async function POST(request: NextRequest) {
+  const { role, redirect } = await request.json().catch(() => ({}));
+  console.log('[TestLogin][POST] START', { role });
+  if (typeof role !== 'string' || (role !== 'STUDENT' && !Object.hasOwn(DEMO_USERS, role))) {
+    return NextResponse.json({ error: 'ข้อมูลไม่ถูกต้อง' }, { status: 400 });
+  }
+
+  const demoRole = role as DemoRole;
   try {
-    const { role } = await request.json();
-
-    if (!role || !testUsers[role]) {
-      return NextResponse.json(
-        { error: 'Invalid role provided' },
-        { status: 400 }
-      );
-    }
-
-    console.log(`Test login attempt for role: ${role}`);
-
-    let user;
-    const testUserData = testUsers[role];
-
-    // หา user ในฐานข้อมูล
-    user = await prisma.user.findUnique({
-      where: { email: testUserData.email },
-    });
-
-    // ถ้าไม่มี user ให้สร้างใหม่
+    const user = demoRole === 'STUDENT'
+      ? await prisma.user.findUnique({ where: { email: DEMO_STUDENT_EMAIL } })
+      : await prisma.user.upsert({
+          where: { email: DEMO_USERS[demoRole].email },
+          create: { ...DEMO_USERS[demoRole], role: demoRole },
+          update: { ...DEMO_USERS[demoRole], role: demoRole },
+        });
     if (!user) {
-      console.log(`Creating new test user for role: ${role}`);
-      user = await prisma.user.create({
-        data: {
-          email: testUserData.email,
-          name: testUserData.name,
-          role: testUserData.role,
-          title: testUserData.title || null,
-          faculty: testUserData.faculty || null,
-          department: testUserData.department || null,
-          program: testUserData.program || null,
-          stdCode: testUserData.stdCode || null,
-          empCode: testUserData.empCode || null,
-        },
-      });
+      console.error('[TestLogin][POST] ERROR demo student account missing', { email: DEMO_STUDENT_EMAIL });
+      return NextResponse.json({ error: 'ไม่พบข้อมูลบัญชีทดลอง กรุณาติดต่อผู้ดูแลระบบ' }, { status: 500 });
     }
 
-    // อัพเดท lastLoginAt
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { lastLoginAt: new Date() }
-    });
-
-    // สร้าง session data
-    const sessionData = {
-      user: {
-        id: user.id,
-        username: user.email.split('@')[0],
-        fullName: user.title ? `${user.title}${user.name}` : user.name,
-        title: user.title,
-        name: user.name,
-        faculty: user.faculty,
-        program: user.program,
-        department: user.department,
-        email: user.email,
-        hours: {
-          central: user.centralHours,
-          faculty: user.facultyHours,
-          free: user.freeHours,
-          total: user.centralHours + user.facultyHours + user.freeHours,
-        },
-        role: user.role,
-      },
-      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 วัน
-      createdAt: new Date(),
-    };
-
-    // สร้าง encrypted session
-    const session = await encrypt(sessionData);
-
-    // ตั้งค่า cookie
-    const cookieStore = await cookies();
-    cookieStore.set('session', session, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60, // 7 วัน
-      path: '/',
-    });
-
-    console.log(`Test login successful for ${testUserData.name} (${role})`);
-
-    return NextResponse.json({
-      success: true,
-      message: 'เข้าสู่ระบบสำเร็จ',
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        fullName: sessionData.user.fullName,
-      },
-    });
-
+    const target = (role === 'STUDENT' && safeRedirect(redirect)) || homeFor(user.role);
+    console.log('[TestLogin][POST] END', { userId: user.id, role, target });
+    return startSession(user, NextResponse.json({ success: true, redirect: target }));
   } catch (error) {
-    console.error('Test login error:', error);
-    return NextResponse.json(
-      { error: 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ' },
-      { status: 500 }
-    );
+    console.error('[TestLogin][POST] ERROR', { error, role });
+    return NextResponse.json({ error: 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง' }, { status: 500 });
   }
 }

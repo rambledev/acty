@@ -103,13 +103,15 @@ export async function middleware(request: NextRequest) {
     admin: ['/admin'],
     employee: ['/emp'],
     student: ['/std'],
+    executive: ['/exec'],
   };
 
   // ตรวจสอบว่าเป็น protected path หรือไม่
   const isAdminPath = protectedPaths.admin.some(path => pathname.startsWith(path));
   const isEmployeePath = protectedPaths.employee.some(path => pathname.startsWith(path));
   const isStudentPath = protectedPaths.student.some(path => pathname.startsWith(path));
-  const isProtectedPath = isAdminPath || isEmployeePath || isStudentPath;
+  const isExecutivePath = protectedPaths.executive.some(path => pathname.startsWith(path));
+  const isProtectedPath = isAdminPath || isEmployeePath || isStudentPath || isExecutivePath;
 
   if (isProtectedPath) {
     const sessionCookie = request.cookies.get('session');
@@ -149,6 +151,10 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
+    if (isExecutivePath && userRole !== 'EXECUTIVE') {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+
     // เพิ่ม user data ใน header สำหรับใช้ใน page
     response.headers.set('x-user-data', Buffer.from(JSON.stringify(sessionData.user)).toString('base64'));
   }
@@ -163,6 +169,7 @@ if (pathname === '/login' || pathname === '/') {
         ADMIN:    '/admin/dashboard',
         EMPLOYEE: '/emp/dashboard',
         STUDENT:  '/student/dashboard',
+        EXECUTIVE: '/exec/dashboard',
       };
       const redirectPath = roleRedirects[sessionData.user.role as keyof typeof roleRedirects] || '/login';
       

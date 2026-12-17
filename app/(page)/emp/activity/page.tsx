@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import CreateActivityDialog from '../../../components/activity/CreateActivityDialog';
 import GenerateQRDialog from '../../../components/activity/GenerateQRDialog';
 import QRCodeViewerDialog from '../../../components/activity/QRCodeViewerDialog';
+import ParticipantsDialog from '../../../components/activity/ParticipantsDialog';
 
 interface Activity {
   id: string;
@@ -93,6 +94,7 @@ export default function ActivitiesPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
   const [qrToggleLoading, setQrToggleLoading] = useState<string | null>(null);
+  const [participantsOf, setParticipantsOf] = useState<Activity | null>(null);
 
   // ดึงข้อมูล user ปัจจุบัน
   useEffect(() => {
@@ -562,10 +564,23 @@ export default function ActivitiesPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        <div className="text-center">
-                          <div className="font-medium">{activity._count?.activityHistories || 0}</div>
-                          <div className="text-xs text-gray-500">คน</div>
-                        </div>
+                        {/* Same rule as the API: creator or ADMIN can see who joined */}
+                        {(activity.createdById === currentUserId || currentUserRole === 'ADMIN') ? (
+                          <button
+                            onClick={() => setParticipantsOf(activity)}
+                            className="w-full text-center rounded-lg px-2 py-1 hover:bg-green-50 group"
+                            title="ดูรายชื่อผู้เข้าร่วม"
+                            aria-label={`ดูรายชื่อผู้เข้าร่วม ${activity.name}`}
+                          >
+                            <div className="font-medium text-green-700 group-hover:underline">{activity._count?.activityHistories || 0}</div>
+                            <div className="text-xs text-gray-500">คน · ดูรายชื่อ</div>
+                          </button>
+                        ) : (
+                          <div className="text-center">
+                            <div className="font-medium">{activity._count?.activityHistories || 0}</div>
+                            <div className="text-xs text-gray-500">คน</div>
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
@@ -729,6 +744,14 @@ export default function ActivitiesPage() {
           }}
           onSuccess={handleQRGenerated}
           activity={selectedActivity}
+        />
+      )}
+
+      {participantsOf && (
+        <ParticipantsDialog
+          activityId={participantsOf.id}
+          activityName={participantsOf.name}
+          onClose={() => setParticipantsOf(null)}
         />
       )}
 

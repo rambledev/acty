@@ -45,37 +45,36 @@ function DashboardContent() {
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState<string | null>(null);
 
-  const stdCode = '66010001';
-
   useEffect(() => {
+    // Hours of the logged-in student: /api/auth/me gives the student code
     async function fetchStudentData() {
+      console.log('[StudentDashboard][fetchStudentData] START');
       try {
         setLoading(true);
-        const response = await fetch(`/api/students/${stdCode}/hours`);
-        if (!response.ok) throw new Error('ไม่สามารถดึงข้อมูลได้');
+        const meRes = await fetch('/api/auth/me');
+        const me = await meRes.json();
+        const stdCode = me?.user?.stdCode;
+        if (!meRes.ok || !stdCode) throw new Error('no student code in session');
+        const response = await fetch(`/api/students/${encodeURIComponent(stdCode)}/hours`);
         const result = await response.json();
+        if (process.env.NODE_ENV === 'development') {
+          console.group('[DEV] API Response');
+          console.log('URL:', `/api/students/${stdCode}/hours`);
+          console.log('Response:', result);
+          console.groupEnd();
+        }
+        if (!response.ok) throw new Error(`hours API ${response.status}`);
         setData(result);
+        console.log('[StudentDashboard][fetchStudentData] END', { stdCode });
       } catch (err) {
-        console.error('Error fetching student data:', err);
-        const mockData: StudentDashboardData = {
-          student: { id: 1, stdCode: '66010001', name: 'สมชาย ใจดี', faculty: 'วิทยาศาสตร์', program: 'วิทยาการคอมพิวเตอร์' },
-          hours:   { group1: 35, group2: 45, group3: 20, total: 100 },
-          required: { group1: 90, group2: 90, group3: 50 },
-          status:  { group1Passed: false, group2Passed: false, group3Passed: false, allPassed: false },
-          recentActivities: [
-            { id: 1, name: 'โครงการอบรมจริยธรรม',        group: 1, groupName: 'ส่วนกลาง', hours: 3, date: '2024-11-15', scannedAt: '2024-11-15T10:00:00Z' },
-            { id: 2, name: 'กิจกรรมวันคล้ายวันสถาปนา',  group: 2, groupName: 'คณะ',      hours: 2, date: '2024-11-10', scannedAt: '2024-11-10T14:00:00Z' },
-            { id: 3, name: 'กิจกรรมจิตอาสา',              group: 3, groupName: 'เสรี',     hours: 4, date: '2024-11-08', scannedAt: '2024-11-08T08:00:00Z' },
-          ],
-        };
-        setData(mockData);
-        setError(null);
+        console.error('[StudentDashboard][fetchStudentData] ERROR', { err });
+        setError('ไม่พบข้อมูลชั่วโมงกิจกรรม กรุณาลองใหม่อีกครั้ง');
       } finally {
         setLoading(false);
       }
     }
     fetchStudentData();
-  }, [stdCode]);
+  }, []);
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-screen bg-gray-50">

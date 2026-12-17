@@ -2,13 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, History, LayoutDashboard, UserCircle, Lock, LogOut, Menu, X, Camera, ScanQrCode, Users, BarChart3 } from 'lucide-react';
+import { Plus, History, LayoutDashboard, Menu, X, ScanQrCode, Users, BarChart3 } from 'lucide-react';
 import { useState } from 'react';
-// เพิ่ม import
 import LogoutButton from './LogoutButton';
 
 interface SidebarProps {
-  role: 'admin' | 'employee' | 'student';
+  role: 'admin' | 'employee' | 'student' | 'executive';
 }
 
 export default function Sidebar({ role }: SidebarProps) {
@@ -33,14 +32,21 @@ export default function Sidebar({ role }: SidebarProps) {
     { icon: BarChart3, label: 'รายงาน', href: '/admin/reports' },
   ];
 
-  const menuItems = role === 'admin' ? adminMenuItems : role === 'employee' ? employeeMenuItems : studentMenuItems;
+  const executiveMenuItems = [
+    { icon: LayoutDashboard, label: 'Dashboard', href: '/exec/dashboard' },
+    { icon: BarChart3, label: 'รายงาน', href: '/exec/reports' },
+  ];
+
+  const menuItems = { admin: adminMenuItems, employee: employeeMenuItems, student: studentMenuItems, executive: executiveMenuItems }[role];
 
   return (
     <>
       {/* Mobile Menu Button */}
       <button 
         onClick={() => setShowMobileMenu(!showMobileMenu)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-3 bg-white rounded-xl shadow-md border border-green-200"
+        aria-label={showMobileMenu ? 'ปิดเมนู' : 'เปิดเมนู'}
+        aria-expanded={showMobileMenu}
+        className="lg:hidden fixed top-4 right-4 z-50 p-3 bg-white rounded-xl shadow-md border border-green-200"
       >
         {showMobileMenu ? (
           <X className="w-6 h-6 text-green-600" />
@@ -71,7 +77,7 @@ export default function Sidebar({ role }: SidebarProps) {
             <div>
               <h1 className="text-xl font-bold text-gray-800">ACTY</h1>
               <p className="text-xs text-green-600 font-medium">
-                {role === 'admin' ? 'ผู้ดูแลระบบ' : role === 'employee' ? 'พนักงาน' : 'นักศึกษา'}
+                {{ admin: 'ผู้ดูแลระบบ', employee: 'พนักงาน', student: 'นักศึกษา', executive: 'ผู้บริหาร' }[role]}
               </p>
             </div>
           </div>
@@ -99,17 +105,9 @@ export default function Sidebar({ role }: SidebarProps) {
               </Link>
             );
           })}
+          <LogoutButton className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all font-medium text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 disabled:opacity-50" />
         </nav>
         
-        {/* Footer */}
-        <div className="p-4 border-t border-green-100 space-y-2 bg-white">
-         
-          
-          {/* Footer */}
-<div className="p-4 border-t border-green-100 bg-white">
-  <LogoutButton />
-</div>
-        </div>
       </div>
     </>
   );
