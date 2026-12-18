@@ -4,7 +4,8 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, QrCode, Eye, Edit, Trash2, Calendar, Power, PowerOff, RefreshCw, FileText } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import CreateActivityDialog from '../../../components/activity/CreateActivityDialog';
+import CreateActivityDialog, { type CreatedActivity } from '../../../components/activity/CreateActivityDialog';
+import type { ScanArea } from '../../../components/activity/ScanAreaPicker';
 import GenerateQRDialog from '../../../components/activity/GenerateQRDialog';
 import QRCodeViewerDialog from '../../../components/activity/QRCodeViewerDialog';
 import ParticipantsDialog from '../../../components/activity/ParticipantsDialog';
@@ -89,7 +90,7 @@ export default function ActivitiesPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showQRDialog, setShowQRDialog] = useState(false);
   const [showQRViewer, setShowQRViewer] = useState(false);
-  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [selectedActivity, setSelectedActivity] = useState<CreatedActivity | null>(null); // only id, name, group, hours are needed
   const [viewingQRData, setViewingQRData] = useState<any>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
@@ -196,9 +197,17 @@ export default function ActivitiesPage() {
     return false;
   };
 
-  const handleCreateSuccess = () => {
+  const [qrArea, setQrArea] = useState<ScanArea | undefined>(undefined);
+
+  // With a scan radius chosen, go straight on to the QR code step using it
+  const handleCreateSuccess = (created: CreatedActivity, area: ScanArea | null) => {
     setShowCreateDialog(false);
     loadActivities();
+    if (area) {
+      setSelectedActivity(created);
+      setQrArea(area);
+      setShowQRDialog(true);
+    }
   };
 
   const handleGenerateQR = (activity: Activity) => {
@@ -209,6 +218,7 @@ export default function ActivitiesPage() {
   const handleQRGenerated = () => {
     setShowQRDialog(false);
     setSelectedActivity(null);
+    setQrArea(undefined);
     loadActivities();
   };
 
@@ -741,7 +751,9 @@ export default function ActivitiesPage() {
           onClose={() => {
             setShowQRDialog(false);
             setSelectedActivity(null);
+            setQrArea(undefined);
           }}
+          initialArea={qrArea}
           onSuccess={handleQRGenerated}
           activity={selectedActivity}
         />

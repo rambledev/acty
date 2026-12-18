@@ -3,11 +3,15 @@
 
 import { useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
+import ScanAreaPicker, { NO_AREA, areaReady, type ScanArea } from './ScanAreaPicker';
+
+export type CreatedActivity = { id: string; name: string; group: 'CENTRAL' | 'FACULTY' | 'FREE'; hours: number };
 
 interface CreateActivityDialogProps {
   open: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  // area is set when a scan radius was chosen: the caller continues to the QR code step with it
+  onSuccess: (activity: CreatedActivity, area: ScanArea | null) => void;
 }
 
 const activityTypes = [
@@ -19,6 +23,13 @@ const activityTypes = [
 export default function CreateActivityDialog({ open, onClose, onSuccess }: CreateActivityDialogProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [area, setArea] = useState<ScanArea>(NO_AREA); // default: no radius
+
+  const close = () => {
+    setArea(NO_AREA);
+    setError('');
+    onClose();
+  };
 
   // แก้ handleSubmit
 const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -47,14 +58,17 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         body: JSON.stringify(body),
       });
 
+      const result = await response.json();
       if (!response.ok) {
-        const result = await response.json();
         throw new Error(result.error || 'สร้างกิจกรรมไม่สำเร็จ');
       }
 
-      onSuccess();
-    } catch (err: any) {
-      setError(err.message || 'เกิดข้อผิดพลาดในการสร้างกิจกรรม');
+      console.log('[CreateActivityDialog][handleSubmit] END', { id: result.id, radiusM: area.radiusM });
+      onSuccess(result as CreatedActivity, area.radiusM ? area : null);
+      setArea(NO_AREA);
+    } catch (err) {
+      console.error('[CreateActivityDialog][handleSubmit] ERROR', { err });
+      setError(err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการสร้างกิจกรรม');
     } finally {
       setLoading(false);
     }
@@ -68,7 +82,8 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <h2 className="text-xl font-bold text-gray-900">สร้างกิจกรรมใหม่</h2>
           <button
-            onClick={onClose}
+            onClick={close}
+            aria-label="ปิด"
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
             <X className="w-6 h-6" />
@@ -179,17 +194,26 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
             />
           </div>
 
+          <div className="border-t border-gray-100 pt-4">
+            <ScanAreaPicker value={area} onChange={setArea} />
+            {area.radiusM != null && (
+              <p className="text-xs text-gray-500 mt-2">
+                เมื่อกดบันทึก ระบบจะเปิดหน้าต่าง &quot;สร้าง QR Code&quot; ต่อให้ทันที พร้อมรัศมีที่เลือกไว้
+              </p>
+            )}
+          </div>
+
           <div className="flex justify-end gap-3 pt-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={close}
               className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !areaReady(area)}
               className="px-4 py-2 text-black border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
