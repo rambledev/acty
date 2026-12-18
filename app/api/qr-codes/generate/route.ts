@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
 import { randomBytes } from 'crypto';
 import { RADIUS_OPTIONS, parsePosition } from '@/lib/geo';
+import { ROTATE_OPTIONS } from '@/lib/qr-token';
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,8 +25,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { activityId, maxUses, expiredAt, radiusM, center } = body;
-    console.log('[QRGenerate][POST] START', { activityId, maxUses, radiusM, hasCenter: !!center });
+    const { activityId, maxUses, expiredAt, radiusM, center, rotateSec } = body;
+    console.log('[QRGenerate][POST] START', { activityId, maxUses, radiusM, rotateSec, hasCenter: !!center });
 
     if (!activityId) {
       return NextResponse.json({ error: 'กรุณาระบุกิจกรรม' }, { status: 400 });
@@ -34,6 +35,10 @@ export async function POST(request: NextRequest) {
     const area = radiusM == null ? null : parsePosition(center);
     if (radiusM != null && (!RADIUS_OPTIONS.includes(radiusM) || !area)) {
       return NextResponse.json({ error: 'กรุณาเลือกรัศมีและระบุตำแหน่งจุดศูนย์กลาง' }, { status: 400 });
+    }
+    // Protected mode = rotating code + scan area
+    if (rotateSec != null && (!ROTATE_OPTIONS.includes(rotateSec) || !area)) {
+      return NextResponse.json({ error: 'แบบป้องกันต้องเลือกรัศมีและเวลาเปลี่ยน QR Code' }, { status: 400 });
     }
 
     // ตรวจสอบว่ากิจกรรมมีอยู่จริง
@@ -74,9 +79,10 @@ export async function POST(request: NextRequest) {
         isUsed: false,
         expiredAt: expiredAt ? new Date(expiredAt) : null,
         ...(area ? { centerLat: area.lat, centerLng: area.lng, radiusM } : {}),
+        rotateSec: rotateSec ?? null,
       },
     });
-    console.log('[QRGenerate][POST] END', { id: qrCode.id, radiusM: qrCode.radiusM });
+    console.log('[QRGenerate][POST] END', { id: qrCode.id, radiusM: qrCode.radiusM, rotateSec: qrCode.rotateSec });
 
     return NextResponse.json({
       success: true,

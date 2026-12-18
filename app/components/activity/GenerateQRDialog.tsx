@@ -37,7 +37,7 @@ export default function GenerateQRDialog({
   useEffect(() => {
     if (open) setArea(initialArea ?? NO_AREA);
   }, [open, initialArea]);
-  const { radiusM, center } = area;
+  const { radiusM, center, rotateSec } = area;
 
   const getDefaultDate = () => {
     const date = new Date();
@@ -60,7 +60,7 @@ export default function GenerateQRDialog({
           activityId: activity.id,
           maxUses,
           expiredAt: expiredAt.toISOString(),
-          ...(radiusM && center ? { radiusM, center } : {}),
+          ...(radiusM && center ? { radiusM, center, rotateSec } : {}),
         }),
       });
 
@@ -175,8 +175,8 @@ export default function GenerateQRDialog({
               <span className="font-medium text-gray-900">{maxUses} คน</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">พื้นที่สแกน:</span>
-              <span className="font-medium text-gray-900">{radiusM ? `รัศมี ${radiusLabel(radiusM)}` : 'ไม่จำกัด'}</span>
+              <span className="text-gray-500">รูปแบบ:</span>
+              <span className="font-medium text-gray-900">{radiusM ? `ป้องกัน · รัศมี ${radiusLabel(radiusM)} · เปลี่ยนทุก ${rotateSec} วินาที` : 'ปกติ (สแกนได้ทุกที่)'}</span>
             </div>
           </div>
         </div>

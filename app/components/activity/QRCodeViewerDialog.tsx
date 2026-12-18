@@ -2,59 +2,25 @@
 'use client';
 
 import { radiusLabel } from '@/lib/geo';
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
+import { useLiveQr } from '@/lib/use-live-qr';
 import { X, Download, Printer, Copy, Check, RefreshCw } from 'lucide-react';
-import QRCode from 'qrcode';
-
-interface QRCodeData {
-  id: number;
-  code: string;
-  maxUses: number;
-  currentUses: number;
-  expiredAt: string | null;
-  radiusM?: number | null;
-  url: string;
-}
 
 interface QRCodeViewerDialogProps {
   open: boolean;
   onClose: () => void;
   activityName: string;
-  qrCodeData: QRCodeData | null;
+  activityId: number | string;
 }
 
 export default function QRCodeViewerDialog({
   open,
   onClose,
   activityName,
-  qrCodeData,
+  activityId,
 }: QRCodeViewerDialogProps) {
-  const [qrImageUrl, setQrImageUrl] = useState<string>('');
+  const { qr: qrCodeData, url: qrUrl, image: qrImageUrl, status } = useLiveQr(activityId, open);
   const [copied, setCopied] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    if (qrCodeData?.url) {
-      generateQRImage(qrCodeData.url);
-    }
-  }, [qrCodeData]);
-
-  const generateQRImage = async (url: string) => {
-    try {
-      const dataUrl = await QRCode.toDataURL(url, {
-        width: 400,
-        margin: 2,
-        color: {
-          dark: '#000000',
-          light: '#FFFFFF',
-        },
-        errorCorrectionLevel: 'H',
-      });
-      setQrImageUrl(dataUrl);
-    } catch (err) {
-      console.error('Error generating QR image:', err);
-    }
-  };
 
   const handleDownload = () => {
     if (!qrImageUrl) return;
@@ -105,13 +71,23 @@ export default function QRCodeViewerDialog({
   };
 
   const handleCopyUrl = () => {
-    if (!qrCodeData?.url) return;
-    navigator.clipboard.writeText(qrCodeData.url);
+    if (!qrUrl) return;
+    navigator.clipboard.writeText(qrUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  if (!open || !qrCodeData) return null;
+  if (!open) return null;
+  if (!qrCodeData) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" onClick={onClose}>
+        <div className="bg-white rounded-2xl p-8 text-center text-gray-600">
+          {status === 'none' ? 'ไม่พบ QR Code ของกิจกรรมนี้' : status === 'error' ? 'ไม่สามารถโหลด QR Code ได้ กรุณาลองใหม่อีกครั้ง' : <RefreshCw className="w-8 h-8 text-gray-400 animate-spin" />}
+        </div>
+      </div>
+    );
+  }
+  const rotating = !!qrCodeData.rotateSec;
 
   const isExpired = qrCodeData.expiredAt && new Date(qrCodeData.expiredAt) < new Date();
   const isFull = qrCodeData.currentUses >= qrCodeData.maxUses;
@@ -167,6 +143,10 @@ export default function QRCodeViewerDialog({
               </span>
             </div>
             <div className="flex justify-between text-sm">
+              <span className="text-gray-500">รูปแบบ:</span>
+              <span className="font-medium text-gray-900">{rotating ? 'ป้องกัน' : 'ปกติ'}</span>
+            </div>
+            <div className="flex justify-between text-sm">
               <span className="text-gray-500">พื้นที่สแกน:</span>
               <span className="font-medium text-gray-900">{qrCodeData.radiusM ? `รัศมี ${radiusLabel(qrCodeData.radiusM)}` : 'ไม่จำกัด'}</span>
             </div>
@@ -194,11 +174,16 @@ export default function QRCodeViewerDialog({
             </div>
           </div>
 
-          {/* URL */}
+          {/* URL (protected QR: hidden, the code changes and must be scanned on site) */}
+          {rotating ? (
+            <p className="w-full mt-4 text-xs text-center text-gray-600 bg-amber-50 rounded-lg p-2.5">
+              QR แบบป้องกันเปลี่ยนทุก {qrCodeData.rotateSec} วินาที เปิดหน้าต่างนี้ค้างไว้บนจอให้นักศึกษาสแกนที่หน้างาน (ดาวน์โหลด/พิมพ์ไม่ได้)
+            </p>
+          ) : (
           <div className="w-full mt-4">
             <div className="flex items-center gap-2 bg-gray-50 rounded-lg p-2.5">
               <code className="flex-1 text-xs text-gray-600 truncate">
-                {qrCodeData.url}
+                {qrUrl}
               </code>
               <button
                 onClick={handleCopyUrl}
@@ -213,10 +198,11 @@ export default function QRCodeViewerDialog({
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {/* Actions */}
-        <div className="flex gap-3 p-5 border-t border-gray-100">
+        {!rotating && <div className="flex gap-3 p-5 border-t border-gray-100">
           <button
             onClick={handleDownload}
             className="flex-1 flex items-center justify-center gap-2 bg-green-600 text-white py-2.5 rounded-xl hover:bg-green-700 transition-colors text-sm font-medium"
@@ -231,7 +217,7 @@ export default function QRCodeViewerDialog({
             <Printer className="w-4 h-4" />
             พิมพ์
           </button>
-        </div>
+        </div>}
       </div>
     </div>
   );

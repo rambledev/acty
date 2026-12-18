@@ -194,7 +194,7 @@ function DashboardContent() {
 
           <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-200">
             <h3 className="text-xl font-bold text-gray-800 mb-4">กิจกรรมล่าสุด</h3>
-            {detailOf && <ActivityDetailDialog activityId={detailOf} onClose={() => setDetailOf(null)} />}
+            {detailOf && <ActivityDetailDialog hideQr activityId={detailOf} onClose={() => setDetailOf(null)} />}
             {recentActivities.length > 0 ? (
               <div className="space-y-3">
                 {recentActivities.map((activity) => (

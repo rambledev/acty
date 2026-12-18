@@ -87,6 +87,8 @@ model QRCode {
   centerLat   Float?
   centerLng   Float?
   radiusM     Int?
+  // Protected mode: the QR shown on screen changes every rotateSec seconds (null = fixed code)
+  rotateSec   Int?
   histories   ActivityHistory[]
   activity    Activity          @relation(fields: [activityId], references: [id], onDelete: Cascade)
   student     Student?          @relation(fields: [usedBy], references: [id])

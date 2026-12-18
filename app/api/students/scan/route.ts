@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { checkScanArea } from '@/lib/geo';
+import { checkQrToken, splitScanCode } from '@/lib/qr-token';
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,8 +21,9 @@ export async function POST(request: NextRequest) {
     }
 
     // ── หา QR ──────────────────────────────────────────────────────────────
+    const { code, token } = splitScanCode(String(qrCode));
     const qr = await prisma.qRCode.findUnique({
-      where: { code: qrCode.trim() },
+      where: { code },
       include: { activity: true },
     });
 
@@ -35,6 +37,8 @@ export async function POST(request: NextRequest) {
                           return NextResponse.json({ error: 'QR Code นี้ถูกใช้งานแล้ว' },      { status: 400 });
     if (qr.type === 'LIMITED_USE' && qr.currentUses >= qr.maxUses)
                           return NextResponse.json({ error: 'QR Code ถึงขีดจำกัดการใช้งาน' }, { status: 400 });
+    const stale = checkQrToken(qr, token);
+    if (stale) return NextResponse.json(stale.body, { status: stale.status });
     const outside = checkScanArea(qr, location);
     if (outside) return NextResponse.json(outside.body, { status: outside.status });
 

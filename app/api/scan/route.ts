@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
 import { checkScanArea } from '@/lib/geo';
+import { checkQrToken, splitScanCode } from '@/lib/qr-token';
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,7 +33,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { code, location } = body;
+    const { location } = body;
+    const { code, token } = splitScanCode(String(body.code ?? ''));
 
     if (!code) {
       return NextResponse.json(
@@ -80,6 +82,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const stale = checkQrToken(qrCode, token);
+    if (stale) return NextResponse.json(stale.body, { status: stale.status });
     const outside = checkScanArea(qrCode, location);
     if (outside) return NextResponse.json(outside.body, { status: outside.status });
 

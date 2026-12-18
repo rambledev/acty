@@ -198,7 +198,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
             <ScanAreaPicker value={area} onChange={setArea} />
             {area.radiusM != null && (
               <p className="text-xs text-gray-500 mt-2">
-                เมื่อกดบันทึก ระบบจะเปิดหน้าต่าง &quot;สร้าง QR Code&quot; ต่อให้ทันที พร้อมรัศมีที่เลือกไว้
+                เมื่อกดบันทึก ระบบจะเปิดหน้าต่าง &quot;สร้าง QR Code&quot; ต่อให้ทันที พร้อมรูปแบบที่เลือกไว้
               </p>
             )}
           </div>

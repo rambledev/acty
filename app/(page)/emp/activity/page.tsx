@@ -93,7 +93,6 @@ export default function ActivitiesPage() {
   const [showQRDialog, setShowQRDialog] = useState(false);
   const [showQRViewer, setShowQRViewer] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState<CreatedActivity | null>(null); // only id, name, group, hours are needed
-  const [viewingQRData, setViewingQRData] = useState<any>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
   const [qrToggleLoading, setQrToggleLoading] = useState<string | null>(null);
@@ -224,24 +223,10 @@ export default function ActivitiesPage() {
     loadActivities();
   };
 
-  // ดู QR Code
-  const handleViewQR = async (activity: Activity) => {
-    try {
-      const res = await fetch(`/api/activities/${activity.id}/qrcode`);
-      if (!res.ok) throw new Error('ไม่พบ QR Code');
-      const data = await res.json();
-
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
-      setViewingQRData({
-        ...data.qrCode,
-        url: `${baseUrl}/scan/${data.qrCode.code}`,
-      });
-      setSelectedActivity(activity);
-      setShowQRViewer(true);
-    } catch (error) {
-      console.error('Error fetching QR code:', error);
-      alert('ไม่พบ QR Code ของกิจกรรมนี้');
-    }
+  // ดู QR Code: the viewer loads it (and keeps rotating codes fresh)
+  const handleViewQR = (activity: Activity) => {
+    setSelectedActivity(activity);
+    setShowQRViewer(true);
   };
 
   // แก้ไขกิจกรรม
@@ -783,10 +768,9 @@ export default function ActivitiesPage() {
           onClose={() => {
             setShowQRViewer(false);
             setSelectedActivity(null);
-            setViewingQRData(null);
           }}
           activityName={selectedActivity.name}
-          qrCodeData={viewingQRData}
+          activityId={selectedActivity.id}
         />
       )}
     </div>

@@ -60,7 +60,7 @@ export default function HistoryList({ items }: { items: Item[] }) {
           </div>
         )}
       </div>
-      {detailOf && <ActivityDetailDialog activityId={detailOf} onClose={() => setDetailOf(null)} />}
+      {detailOf && <ActivityDetailDialog hideQr activityId={detailOf} onClose={() => setDetailOf(null)} />}
     </div>
   );
 }

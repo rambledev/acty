@@ -1,5 +1,5 @@
 // components/activity/ScanAreaPicker.tsx
-// Optional scan radius for a QR code, centred on this device's current position
+// QR mode: normal (scan anywhere, fixed code) or protected (scan radius around this device + rotating code)
 'use client';
 
 import { useState } from 'react';
@@ -7,15 +7,18 @@ import { Loader2, MapPin, Info } from 'lucide-react';
 import { RADIUS_OPTIONS, radiusLabel, type Position } from '@/lib/geo';
 import { getPosition } from '@/lib/scan-client';
 
-export type ScanArea = { radiusM: number | null; center: Position | null }; // radiusM null = anywhere
-export const NO_AREA: ScanArea = { radiusM: null, center: null };
-// Ready to submit: no radius, or a radius with a centre
+export const ROTATE_OPTIONS = [30, 60, 120] as const; // keep in step with lib/qr-token.ts (server-only)
+
+// radiusM null = normal mode; protected mode sets radiusM, center and rotateSec
+export type ScanArea = { radiusM: number | null; center: Position | null; rotateSec: number | null };
+export const NO_AREA: ScanArea = { radiusM: null, center: null, rotateSec: null };
+// Ready to submit: normal mode, or protected mode with a centre
 export const areaReady = (a: ScanArea) => a.radiusM == null || a.center != null;
 
 export default function ScanAreaPicker({ value, onChange }: { value: ScanArea; onChange: (v: ScanArea) => void }) {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
-  const { radiusM, center } = value;
+  const { radiusM, center, rotateSec } = value;
 
   const locate = async (r: number | null) => {
     console.log('[ScanAreaPicker][locate] START', { radiusM: r });
@@ -23,10 +26,10 @@ export default function ScanAreaPicker({ value, onChange }: { value: ScanArea; o
     setError('');
     try {
       const pos = await getPosition();
-      onChange({ radiusM: r, center: pos });
+      onChange({ ...value, radiusM: r, center: pos });
       console.log('[ScanAreaPicker][locate] END', { accuracy: pos.accuracy });
     } catch (e) {
-      onChange({ radiusM: r, center: null });
+      onChange({ ...value, radiusM: r, center: null });
       setError(e instanceof Error ? e.message : 'ไม่สามารถระบุตำแหน่งได้ กรุณาลองใหม่อีกครั้ง');
     } finally {
       setLocating(false);
@@ -34,26 +37,62 @@ export default function ScanAreaPicker({ value, onChange }: { value: ScanArea; o
   };
 
   const choose = (v: string) => {
-    const r = v ? Number(v) : null;
+    const r = Number(v);
     setError('');
-    onChange({ radiusM: r, center: r ? center : null });
-    if (r && !center) locate(r);
+    onChange({ ...value, radiusM: r });
+    if (!center) locate(r);
+  };
+
+  const setMode = (isProtected: boolean) => {
+    setError('');
+    if (!isProtected) return onChange(NO_AREA);
+    onChange({ radiusM: 500, center: null, rotateSec: 30 });
+    locate(500);
   };
 
   return (
     <div>
-      <label htmlFor="scan-radius" className="block text-sm font-medium text-gray-700 mb-2">
-        รัศมีพื้นที่สแกน
-      </label>
-      <select
-        id="scan-radius"
-        value={radiusM ?? ''}
-        onChange={(e) => choose(e.target.value)}
-        className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent"
-      >
-        <option value="">ไม่กำหนดรัศมี (สแกนได้ทุกที่)</option>
-        {RADIUS_OPTIONS.map((r) => <option key={r} value={r}>{radiusLabel(r)}</option>)}
-      </select>
+      <fieldset>
+        <legend className="block text-sm font-medium text-gray-700 mb-2">รูปแบบ QR Code</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { on: false, title: 'แบบปกติ', desc: 'สแกนได้ทุกที่ ดาวน์โหลด/พิมพ์ได้' },
+            { on: true, title: 'แบบป้องกัน', desc: 'จำกัดรัศมี + QR เปลี่ยนตามเวลา' },
+          ].map((m) => (
+            <label key={m.title} className={`cursor-pointer rounded-xl border p-3 text-sm ${(radiusM != null) === m.on ? 'border-green-600 bg-green-50' : 'border-gray-300'}`}>
+              <input type="radio" name="qr-mode" className="sr-only" checked={(radiusM != null) === m.on} onChange={() => setMode(m.on)} />
+              <span className="block font-medium text-gray-900">{m.title}</span>
+              <span className="block text-xs text-gray-600">{m.desc}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {radiusM != null && (
+        <div className="grid grid-cols-2 gap-2 mt-3">
+          <div>
+            <label htmlFor="scan-radius" className="block text-xs font-medium text-gray-700 mb-1">รัศมีพื้นที่สแกน</label>
+            <select
+              id="scan-radius"
+              value={radiusM}
+              onChange={(e) => choose(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent"
+            >
+              {RADIUS_OPTIONS.map((r) => <option key={r} value={r}>{radiusLabel(r)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="rotate-sec" className="block text-xs font-medium text-gray-700 mb-1">เปลี่ยน QR Code ทุก</label>
+            <select
+              id="rotate-sec"
+              value={rotateSec ?? 30}
+              onChange={(e) => onChange({ ...value, rotateSec: Number(e.target.value) })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent"
+            >
+              {ROTATE_OPTIONS.map((s) => <option key={s} value={s}>{s >= 60 ? `${s / 60} นาที` : `${s} วินาที`}</option>)}
+            </select>
+          </div>
+        </div>
+      )}
       {radiusM != null && (
         <div className="mt-2 text-sm rounded-xl border border-gray-200 p-3 space-y-2">
           {locating ? (
@@ -82,15 +121,17 @@ export default function ScanAreaPicker({ value, onChange }: { value: ScanArea; o
         </div>
       )}
       <details className="mt-2 text-xs text-gray-600">
-        <summary className="cursor-pointer text-gray-700"><Info className="inline w-3.5 h-3.5 mr-1" aria-hidden />วิธีใช้รัศมีพื้นที่สแกน</summary>
+        <summary className="cursor-pointer text-gray-700"><Info className="inline w-3.5 h-3.5 mr-1" aria-hidden />แบบปกติกับแบบป้องกันต่างกันอย่างไร</summary>
+        <ul className="list-disc list-inside space-y-1 mt-2">
+          <li><b>แบบปกติ</b> (ค่าเริ่มต้น): QR Code คงที่ สแกนได้ทุกที่ ดาวน์โหลดหรือพิมพ์ติดไว้ได้</li>
+          <li><b>แบบป้องกัน</b>: กันนักศึกษาถ่ายรูป QR ส่งให้เพื่อนที่ไม่ได้มา โดยนักศึกษาต้องอยู่ในรัศมีที่กำหนด และ QR Code เปลี่ยนใหม่ตามเวลาที่เลือก รูปที่ถ่ายไว้จะใช้ไม่ได้หลังผ่านไปประมาณ 1–2 รอบ</li>
+        </ul>
         <ol className="list-decimal list-inside space-y-1 mt-2">
-          <li>กำหนดขณะอยู่ที่สถานที่จัดกิจกรรม (แนะนำให้ใช้โทรศัพท์มือถือ เพราะระบุตำแหน่งได้แม่นยำกว่าคอมพิวเตอร์)</li>
-          <li>เลือกรัศมี แล้วกด &quot;อนุญาต&quot; เมื่อเบราว์เซอร์ขอเข้าถึงตำแหน่ง ตำแหน่งนี้จะเป็นจุดศูนย์กลาง</li>
-          <li>นักศึกษาต้องอยู่ภายในรัศมีและอนุญาตตำแหน่งตอนสแกน จึงจะได้รับชั่วโมง</li>
-          <li>ในอาคาร GPS อาจคลาดเคลื่อน 20–100 ม. แนะนำรัศมีอย่างน้อย 300 ม.</li>
-          <li>หากไม่ต้องการจำกัดพื้นที่ ให้เลือก &quot;ไม่กำหนดรัศมี&quot; (ค่าเริ่มต้น)</li>
+          <li>แบบป้องกันให้กำหนดขณะอยู่ที่สถานที่จัดกิจกรรม (แนะนำโทรศัพท์มือถือ ระบุตำแหน่งได้แม่นกว่าคอมพิวเตอร์) แล้วกด &quot;อนุญาต&quot; เมื่อเบราว์เซอร์ขอตำแหน่ง ตำแหน่งนี้จะเป็นจุดศูนย์กลาง</li>
+          <li>ที่หน้างานให้เปิด QR Code บนจอ (ปุ่ม &quot;ดู QR&quot;) ค้างไว้ให้นักศึกษาสแกน QR จะเปลี่ยนเองอัตโนมัติ ดาวน์โหลดหรือพิมพ์ไม่ได้</li>
+          <li>นักศึกษาต้องอนุญาตตำแหน่งตอนสแกน ในอาคาร GPS อาจคลาดเคลื่อน 20–100 ม. แนะนำรัศมีอย่างน้อย 300 ม.</li>
         </ol>
-        <p className="mt-1">รัศมีผูกกับ QR Code และกำหนดได้ตอนสร้าง QR Code เท่านั้น</p>
+        <p className="mt-1">รูปแบบ QR Code กำหนดได้ตอนสร้าง QR Code เท่านั้น</p>
       </details>
     </div>
   );

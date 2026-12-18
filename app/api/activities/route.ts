@@ -7,7 +7,8 @@ import { realHistory } from '@/lib/test-students';
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const includeQRCodes = searchParams.get('includeQRCodes') === 'true';
+    // Students never get QR codes (see /api/activities/[id]/qrcode)
+    const includeQRCodes = searchParams.get('includeQRCodes') === 'true' && (await getSession())?.user.role !== 'STUDENT';
 
     const activities = await prisma.activity.findMany({
       include: {
