@@ -9,6 +9,7 @@ import type { ScanArea } from '../../../components/activity/ScanAreaPicker';
 import GenerateQRDialog from '../../../components/activity/GenerateQRDialog';
 import QRCodeViewerDialog from '../../../components/activity/QRCodeViewerDialog';
 import ParticipantsDialog from '../../../components/activity/ParticipantsDialog';
+import ActivityDetailDialog from '../../../components/activity/ActivityDetailDialog';
 
 interface Activity {
   id: string;
@@ -84,6 +85,7 @@ export default function ActivitiesPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<string>('');
+  const [detailOf, setDetailOf] = useState<Activity | null>(null);
   const [reportLoading, setReportLoading] = useState(false);
 
   // Dialog states
@@ -543,7 +545,7 @@ export default function ActivitiesPage() {
                     <tr key={activity.id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div>
-                          <div className="text-sm font-medium text-gray-900">{activity.name}</div>
+                          <button onClick={() => setDetailOf(activity)} className="text-left text-sm font-medium text-green-700 hover:underline" aria-label={`ดูรายละเอียดกิจกรรม ${activity.name}`}>{activity.name}</button>
                           {activity.location && (
                             <div className="text-sm text-gray-500">{activity.location}</div>
                           )}
@@ -756,6 +758,14 @@ export default function ActivitiesPage() {
           initialArea={qrArea}
           onSuccess={handleQRGenerated}
           activity={selectedActivity}
+        />
+      )}
+
+      {detailOf && (
+        <ActivityDetailDialog
+          activityId={detailOf.id}
+          onClose={() => setDetailOf(null)}
+          onParticipants={detailOf.createdById === currentUserId || currentUserRole === 'ADMIN' ? () => { setParticipantsOf(detailOf); setDetailOf(null); } : undefined}
         />
       )}
 

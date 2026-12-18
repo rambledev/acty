@@ -5,6 +5,7 @@ import { ChevronRight, Download, Loader2, Search, Users, Activity, CheckCircle2,
 import { getJson } from '@/app/(page)/admin/reports/ReportDrilldown';
 import StudentDetailDialog, { GROUPS } from '@/app/components/reports/StudentDetailDialog';
 import ParticipantsDialog from '@/app/components/activity/ParticipantsDialog';
+import ActivityDetailDialog from '@/app/components/activity/ActivityDetailDialog';
 
 interface Hours { group1: number; group2: number; group3: number }
 interface Overview {
@@ -72,6 +73,7 @@ export default function ExecDashboard({ scopeFaculty }: { scopeFaculty: string |
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
   const [activityQuery, setActivityQuery] = useState('');
   const [openActivity, setOpenActivity] = useState<{ id: number; name: string } | null>(null);
+  const [detailOf, setDetailOf] = useState<{ id: number; name: string } | null>(null);
 
   const params = useMemo(() => {
     const p = new URLSearchParams();
@@ -333,9 +335,9 @@ export default function ExecDashboard({ scopeFaculty }: { scopeFaculty: string |
                   {top.map((a, i) => (
                     <li key={a.id}>
                       <button
-                        onClick={() => setOpenActivity({ id: a.id, name: a.name })}
+                        onClick={() => setDetailOf({ id: a.id, name: a.name })}
                         className="w-full text-left text-sm rounded-lg px-2 py-1 -mx-2 hover:bg-green-50 group"
-                        aria-label={`ดูรายชื่อผู้เข้าร่วม ${a.name}`}
+                        aria-label={`ดูรายละเอียดกิจกรรม ${a.name}`}
                       >
                         <div className="flex justify-between gap-3">
                           <span className="text-gray-800 truncate group-hover:text-green-700 group-hover:underline" title={a.name}>{i + 1}. {a.name}</span>
@@ -376,10 +378,10 @@ export default function ExecDashboard({ scopeFaculty }: { scopeFaculty: string |
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {shownActivities.map((a) => (
-                      <tr key={a.id} className="hover:bg-green-50 cursor-pointer" onClick={() => setOpenActivity({ id: a.id, name: a.name })}>
+                      <tr key={a.id} className="hover:bg-green-50 cursor-pointer" onClick={() => setDetailOf({ id: a.id, name: a.name })}>
                         <td className="px-3 py-2">
                           <button
-                            onClick={(e) => { e.stopPropagation(); setOpenActivity({ id: a.id, name: a.name }); }}
+                            onClick={(e) => { e.stopPropagation(); setDetailOf({ id: a.id, name: a.name }); }}
                             className="text-left text-green-700 hover:underline"
                           >
                             {a.name}
@@ -474,6 +476,13 @@ export default function ExecDashboard({ scopeFaculty }: { scopeFaculty: string |
         </Card>
       )}
 
+      {detailOf && (
+        <ActivityDetailDialog
+          activityId={detailOf.id}
+          onClose={() => setDetailOf(null)}
+          onParticipants={() => { setOpenActivity(detailOf); setDetailOf(null); }}
+        />
+      )}
       {openActivity && (
         <ParticipantsDialog
           activityId={String(openActivity.id)}

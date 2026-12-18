@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Search, QrCode, Users } from 'lucide-react';
 import ParticipantsDialog from '@/app/components/activity/ParticipantsDialog';
+import ActivityDetailDialog from '@/app/components/activity/ActivityDetailDialog';
 
 interface Item { id: string; name: string; type: string; hours: number; date: string; participants: number }
 
@@ -13,6 +14,7 @@ const fmtDate = (iso: string) =>
 export default function CreatedActivities({ items }: { items: Item[] }) {
   const [query, setQuery] = useState('');
   const [viewing, setViewing] = useState<Item | null>(null);
+  const [detailOf, setDetailOf] = useState<Item | null>(null);
   const q = query.trim().toLowerCase();
   const shown = q ? items.filter((a) => a.name.toLowerCase().includes(q)) : items;
 
@@ -54,7 +56,9 @@ export default function CreatedActivities({ items }: { items: Item[] }) {
               <tbody>
                 {shown.map((a) => (
                   <tr key={a.id} className="border-b border-gray-50 hover:bg-gray-50">
-                    <td className="px-4 py-4 text-sm text-gray-800 font-medium">{a.name}</td>
+                    <td className="px-4 py-4 text-sm font-medium">
+                      <button onClick={() => setDetailOf(a)} className="text-left text-green-700 hover:underline" aria-label={`ดูรายละเอียดกิจกรรม ${a.name}`}>{a.name}</button>
+                    </td>
                     <td className="px-4 py-4">
                       <span className={`px-3 py-1 text-xs font-medium rounded-full ${
                         a.type === 'ส่วนกลาง' ? 'bg-green-100 text-green-700' : a.type === 'คณะ' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'
@@ -83,6 +87,7 @@ export default function CreatedActivities({ items }: { items: Item[] }) {
         )}
       </div>
 
+      {detailOf && <ActivityDetailDialog activityId={detailOf.id} onClose={() => setDetailOf(null)} onParticipants={() => { setViewing(detailOf); setDetailOf(null); }} />}
       {viewing && <ParticipantsDialog activityId={viewing.id} activityName={viewing.name} onClose={() => setViewing(null)} />}
     </div>
   );

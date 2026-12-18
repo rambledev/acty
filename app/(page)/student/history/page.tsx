@@ -18,7 +18,7 @@ export default async function StudentHistoryPage() {
     ? await prisma.activityHistory.findMany({
         where: { student: { stdCode: user.stdCode } },
         orderBy: { scannedAt: 'desc' },
-        select: { id: true, scannedAt: true, hoursEarned: true, activity: { select: { name: true, group: true } } },
+        select: { id: true, scannedAt: true, hoursEarned: true, activity: { select: { id: true, name: true, group: true } } },
       })
     : [];
   console.log('[StudentHistoryPage] END', { stdCode: user?.stdCode, count: histories.length });
@@ -27,6 +27,7 @@ export default async function StudentHistoryPage() {
     <HistoryList
       items={histories.map((h) => ({
         id: h.id,
+        activityId: h.activity.id,
         name: h.activity.name,
         type: GROUP_LABEL[h.activity.group],
         hours: h.hoursEarned,

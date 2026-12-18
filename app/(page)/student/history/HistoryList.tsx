@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import ActivityDetailDialog from '@/app/components/activity/ActivityDetailDialog';
 
-interface Item { id: number; name: string; type: string; hours: number; scannedAt: string }
+interface Item { id: number; activityId: number; name: string; type: string; hours: number; scannedAt: string }
 
 const TYPES = ['ส่วนกลาง', 'คณะ', 'เสรี'];
 const fmtTime = (iso: string) =>
@@ -10,6 +11,7 @@ const fmtTime = (iso: string) =>
 
 export default function HistoryList({ items }: { items: Item[] }) {
   const [type, setType] = useState('');
+  const [detailOf, setDetailOf] = useState<number | null>(null);
   const shown = type ? items.filter((a) => a.type === type) : items;
   const total = shown.reduce((sum, a) => sum + a.hours, 0);
 
@@ -40,7 +42,7 @@ export default function HistoryList({ items }: { items: Item[] }) {
               <div key={a.id} className="border border-gray-100 rounded-xl p-5 hover:shadow-md hover:border-gray-200 transition-all">
                 <div className="flex flex-col sm:flex-row justify-between items-start gap-3 mb-3">
                   <div className="flex-1">
-                    <h3 className="font-semibold text-gray-800 text-lg">{a.name}</h3>
+                    <button onClick={() => setDetailOf(a.activityId)} className="text-left font-semibold text-green-700 text-lg hover:underline" aria-label={`ดูรายละเอียดกิจกรรม ${a.name}`}>{a.name}</button>
                     <p className="text-sm text-gray-600 mt-1">สแกนเมื่อ {fmtTime(a.scannedAt)}</p>
                   </div>
                   <span className={`px-3 py-1 text-xs font-medium rounded-full whitespace-nowrap ${
@@ -58,6 +60,7 @@ export default function HistoryList({ items }: { items: Item[] }) {
           </div>
         )}
       </div>
+      {detailOf && <ActivityDetailDialog activityId={detailOf} onClose={() => setDetailOf(null)} />}
     </div>
   );
 }

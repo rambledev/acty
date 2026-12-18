@@ -5,6 +5,7 @@ import { QrCode, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { StudentDashboardData } from '@/lib/types';
+import ActivityDetailDialog from '@/app/components/activity/ActivityDetailDialog';
 
 const StatusBadge = ({ passed }: { passed: boolean }) => (
   <div className={`flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold ${
@@ -44,6 +45,7 @@ function DashboardContent() {
   const [data,    setData]    = useState<StudentDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState<string | null>(null);
+  const [detailOf, setDetailOf] = useState<number | null>(null);
 
   useEffect(() => {
     // Hours of the logged-in student: /api/auth/me gives the student code
@@ -192,12 +194,13 @@ function DashboardContent() {
 
           <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-200">
             <h3 className="text-xl font-bold text-gray-800 mb-4">กิจกรรมล่าสุด</h3>
+            {detailOf && <ActivityDetailDialog activityId={detailOf} onClose={() => setDetailOf(null)} />}
             {recentActivities.length > 0 ? (
               <div className="space-y-3">
                 {recentActivities.map((activity) => (
                   <div key={activity.id} className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-white rounded-xl hover:shadow-md transition-all border border-gray-200">
                     <div className="flex-1">
-                      <h4 className="font-semibold text-gray-800">{activity.name}</h4>
+                      <button onClick={() => setDetailOf(activity.id)} className="text-left font-semibold text-green-700 hover:underline" aria-label={`ดูรายละเอียดกิจกรรม ${activity.name}`}>{activity.name}</button>
                       <p className="text-sm text-gray-600 mt-1">{activity.date} • {activity.hours} ชั่วโมง</p>
                     </div>
                     <span className={`px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap ml-4 ${
