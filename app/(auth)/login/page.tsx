@@ -113,8 +113,8 @@ function LoginForm() {
 
           {/* Header */}
           <div className="bg-gradient-to-br from-emerald-600 to-teal-700 px-8 pt-10 pb-8 text-center">
-            <div className="relative w-20 h-24 mx-auto mb-4">
-              <Image src="/rmu-logo.png" alt="ตรามหาวิทยาลัยราชภัฏมหาสารคาม" fill className="object-contain drop-shadow-lg" priority />
+            <div className="relative w-28 h-28 mx-auto mb-4">
+              <Image src="/acty-logo.png" alt="โลโก้ ACTY RMU" fill sizes="112px" className="object-contain rounded-full bg-white drop-shadow-lg" priority />
             </div>
             <h1 className="text-2xl font-bold text-white tracking-tight">ACTY</h1>
             <p className="text-emerald-100 text-sm mt-1">ระบบสะสมชั่วโมงกิจกรรม</p>

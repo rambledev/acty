@@ -75,7 +75,7 @@ export default function Sidebar({ role }: SidebarProps) {
         {/* Header */}
         <div className="p-6 border-b border-green-100 bg-white">
           <div className="flex items-center gap-3">
-            <Image src="/rmu-logo.png" alt="ตรามหาวิทยาลัยราชภัฏมหาสารคาม" width={41} height={50} priority />
+            <Image src="/acty-logo.png" alt="โลโก้ ACTY RMU" width={48} height={48} className="rounded-full" priority />
             <div>
               <h1 className="text-xl font-bold text-gray-800">ACTY</h1>
               <p className="text-xs text-green-600 font-medium">
