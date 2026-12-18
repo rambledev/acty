@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { checkScanArea } from '@/lib/geo';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'เฉพาะนักศึกษาเท่านั้น' }, { status: 403 });
     }
 
-    const { qrCode } = await request.json();
+    const { qrCode, location } = await request.json();
     if (!qrCode) {
       return NextResponse.json({ error: 'ไม่พบ QR Code' }, { status: 400 });
     }
@@ -34,6 +35,8 @@ export async function POST(request: NextRequest) {
                           return NextResponse.json({ error: 'QR Code นี้ถูกใช้งานแล้ว' },      { status: 400 });
     if (qr.type === 'LIMITED_USE' && qr.currentUses >= qr.maxUses)
                           return NextResponse.json({ error: 'QR Code ถึงขีดจำกัดการใช้งาน' }, { status: 400 });
+    const outside = checkScanArea(qr, location);
+    if (outside) return NextResponse.json(outside.body, { status: outside.status });
 
     // ── หา Student จาก User ────────────────────────────────────────────────
     const user = await prisma.user.findUnique({

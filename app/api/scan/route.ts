@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
+import { checkScanArea } from '@/lib/geo';
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { code } = body;
+    const { code, location } = body;
 
     if (!code) {
       return NextResponse.json(
@@ -78,6 +79,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    const outside = checkScanArea(qrCode, location);
+    if (outside) return NextResponse.json(outside.body, { status: outside.status });
 
     // ค้นหา student จาก user session
     const user = sessionData.user as any;

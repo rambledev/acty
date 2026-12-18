@@ -1,6 +1,7 @@
 // app/scan/[code]/page.tsx
 'use client';
 
+import { postScan } from '@/lib/scan-client';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { CheckCircle, XCircle, Clock, AlertTriangle, Loader2 } from 'lucide-react';
@@ -22,22 +23,15 @@ export default function ScanPage() {
 
   const handleScan = async () => {
     try {
-      const response = await fetch('/api/scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ code }),
-      });
+      const { ok, status, data } = await postScan('/api/scan', { code });
 
-      const data = await response.json();
-
-      if (response.status === 401) {
+      if (status === 401) {
         setStatus('login_required');
         setMessage('กรุณาเข้าสู่ระบบก่อน scan กิจกรรม');
         return;
       }
 
-      if (!response.ok) {
+      if (!ok) {
         setStatus('error');
         setMessage(data.error || 'ไม่สามารถ scan ได้');
         return;

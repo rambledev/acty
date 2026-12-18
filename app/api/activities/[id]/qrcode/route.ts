@@ -19,6 +19,7 @@ export async function GET(
         currentUses: true,
         expiredAt: true,
         createdAt: true,
+        radiusM: true,
       },
     });
 

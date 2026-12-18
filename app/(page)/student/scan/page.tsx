@@ -1,5 +1,6 @@
 'use client';
 
+import { postScan } from '@/lib/scan-client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { QrCode, Camera, Check, AlertCircle, X, User, Clock, Loader2 } from 'lucide-react';
 
@@ -68,21 +69,17 @@ export default function StudentScanPage() {
     setErrMsg('');
 
     try {
-      const res  = await fetch('/api/students/scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ qrCode: code }),
-      });
-      const data = await res.json();
-      if (res.ok) {
+      const { ok, data } = await postScan('/api/students/scan', { qrCode: code });
+      if (ok) {
         setScanResult({ success: true, activity: data.activity, message: data.message || 'สแกนสำเร็จ!' });
-        if (data.activity) {
+        const activity = data.activity;
+        if (activity) {
           setUser((prev: any) => {
             if (!prev) return prev;
             const n = { ...prev };
-            if      (data.activity.group === 'CENTRAL') n.centralHours = (n.centralHours || 0) + data.activity.hours;
-            else if (data.activity.group === 'FACULTY') n.facultyHours = (n.facultyHours || 0) + data.activity.hours;
-            else if (data.activity.group === 'FREE')    n.freeHours    = (n.freeHours    || 0) + data.activity.hours;
+            if      (activity.group === 'CENTRAL') n.centralHours = (n.centralHours || 0) + activity.hours;
+            else if (activity.group === 'FACULTY') n.facultyHours = (n.facultyHours || 0) + activity.hours;
+            else if (activity.group === 'FREE')    n.freeHours    = (n.freeHours    || 0) + activity.hours;
             n.totalHours = (n.centralHours || 0) + (n.facultyHours || 0) + (n.freeHours || 0);
             return n;
           });

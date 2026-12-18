@@ -83,6 +83,10 @@ model QRCode {
   type        QRType            @default(SINGLE_USE)
   createdAt   DateTime          @default(now())
   isActive    Boolean?          @default(true)
+  // Optional scan area: students must be within radiusM metres of where the QR was created (null = anywhere)
+  centerLat   Float?
+  centerLng   Float?
+  radiusM     Int?
   histories   ActivityHistory[]
   activity    Activity          @relation(fields: [activityId], references: [id], onDelete: Cascade)
   student     Student?          @relation(fields: [usedBy], references: [id])

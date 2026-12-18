@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
 import { randomBytes } from 'crypto';
+import { RADIUS_OPTIONS, parsePosition } from '@/lib/geo';
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,10 +24,16 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { activityId, maxUses, expiredAt } = body;
+    const { activityId, maxUses, expiredAt, radiusM, center } = body;
+    console.log('[QRGenerate][POST] START', { activityId, maxUses, radiusM, hasCenter: !!center });
 
     if (!activityId) {
       return NextResponse.json({ error: 'กรุณาระบุกิจกรรม' }, { status: 400 });
+    }
+    // Scan area is optional; when set it needs one of the fixed radii and the creator's position
+    const area = radiusM == null ? null : parsePosition(center);
+    if (radiusM != null && (!RADIUS_OPTIONS.includes(radiusM) || !area)) {
+      return NextResponse.json({ error: 'กรุณาเลือกรัศมีและระบุตำแหน่งจุดศูนย์กลาง' }, { status: 400 });
     }
 
     // ตรวจสอบว่ากิจกรรมมีอยู่จริง
@@ -66,8 +73,10 @@ export async function POST(request: NextRequest) {
         currentUses: 0,
         isUsed: false,
         expiredAt: expiredAt ? new Date(expiredAt) : null,
+        ...(area ? { centerLat: area.lat, centerLng: area.lng, radiusM } : {}),
       },
     });
+    console.log('[QRGenerate][POST] END', { id: qrCode.id, radiusM: qrCode.radiusM });
 
     return NextResponse.json({
       success: true,

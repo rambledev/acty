@@ -1,6 +1,7 @@
 // app/scan/[code]/ScanResultClient.tsx
 'use client';
 
+import { postScan } from '@/lib/scan-client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, X, Loader2, QrCode, Clock, User } from 'lucide-react';
@@ -45,14 +46,9 @@ export default function ScanResultClient({ code, user }: Props) {
     // POST ทันทีที่หน้าโหลด
     (async () => {
       try {
-        const res  = await fetch('/api/students/scan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ qrCode: code }),
-        });
-        const data = await res.json();
-        if (res.ok) {
-          setResult({ success: true, message: data.message, activity: data.activity });
+        const { ok, data } = await postScan('/api/students/scan', { qrCode: code });
+        if (ok) {
+          setResult({ success: true, message: data.message || 'สแกนสำเร็จ', activity: data.activity });
         } else {
           setResult({ success: false, message: data.error || 'เกิดข้อผิดพลาด' });
         }

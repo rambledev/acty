@@ -1,6 +1,7 @@
 // components/activity/QRCodeViewerDialog.tsx
 'use client';
 
+import { radiusLabel } from '@/lib/geo';
 import { useState, useEffect, useRef } from 'react';
 import { X, Download, Printer, Copy, Check, RefreshCw } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -11,6 +12,7 @@ interface QRCodeData {
   maxUses: number;
   currentUses: number;
   expiredAt: string | null;
+  radiusM?: number | null;
   url: string;
 }
 
@@ -163,6 +165,10 @@ export default function QRCodeViewerDialog({
               <span className="font-medium text-gray-900">
                 {qrCodeData.currentUses} / {qrCodeData.maxUses} คน
               </span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-500">พื้นที่สแกน:</span>
+              <span className="font-medium text-gray-900">{qrCodeData.radiusM ? `รัศมี ${radiusLabel(qrCodeData.radiusM)}` : 'ไม่จำกัด'}</span>
             </div>
             {qrCodeData.expiredAt && (
               <div className="flex justify-between text-sm">
