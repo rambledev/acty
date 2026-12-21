@@ -631,6 +631,17 @@ export default function ActivitiesPage() {
                         <div className="flex items-center gap-2">
                           {userCanEdit ? (
                             <>
+                              {/* Details: QR, scan count and who scanned */}
+                              <button
+                                onClick={() => setDetailOf(activity)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
+                                title="ดูรายละเอียด"
+                                aria-label={`ดูรายละเอียดกิจกรรม ${activity.name}`}
+                              >
+                                <FileText className="w-4 h-4" />
+                                รายละเอียด
+                              </button>
+
                               {/* ปุ่มแก้ไข */}
                               <button
                                 onClick={() => handleEdit(activity)}
@@ -750,7 +761,7 @@ export default function ActivitiesPage() {
         <ActivityDetailDialog
           activityId={detailOf.id}
           onClose={() => setDetailOf(null)}
-          onParticipants={detailOf.createdById === currentUserId || currentUserRole === 'ADMIN' ? () => { setParticipantsOf(detailOf); setDetailOf(null); } : undefined}
+          showParticipants={detailOf.createdById === currentUserId || currentUserRole === 'ADMIN'}
         />
       )}
 

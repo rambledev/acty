@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { X, Download, Loader2, Users } from 'lucide-react';
 import { radiusLabel } from '@/lib/geo';
 import { useLiveQr } from '@/lib/use-live-qr';
+import { ParticipantsList } from './ParticipantsDialog';
 
 interface Detail {
   name: string;
@@ -23,8 +24,10 @@ const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' }) : '-';
 
 // Activity details, scan totals and its QR code (with download) for any role
-export default function ActivityDetailDialog({ activityId, onClose, onParticipants, hideQr }: {
+// showParticipants: list who scanned (code, name, time) inside this dialog, for the activity's creator or ADMIN
+export default function ActivityDetailDialog({ activityId, onClose, onParticipants, hideQr, showParticipants }: {
   activityId: number | string;
+  showParticipants?: boolean;
   hideQr?: boolean; // students: the API refuses them the code anyway
   onClose: () => void;
   onParticipants?: () => void;
@@ -73,7 +76,7 @@ export default function ActivityDetailDialog({ activityId, onClose, onParticipan
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="รายละเอียดกิจกรรม" className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="รายละเอียดกิจกรรม" className={`bg-white rounded-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl ${showParticipants ? 'max-w-6xl' : 'max-w-md'}`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white">
           <h2 className="text-lg font-bold text-gray-900">รายละเอียดกิจกรรม</h2>
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg" aria-label="ปิด">
@@ -86,6 +89,7 @@ export default function ActivityDetailDialog({ activityId, onClose, onParticipan
         ) : !detail ? (
           <div className="p-10 flex justify-center"><Loader2 className="w-8 h-8 text-green-600 animate-spin" /></div>
         ) : (
+          <div className={showParticipants ? 'md:grid md:grid-cols-[360px_1fr] md:divide-x divide-gray-100' : ''}>
           <div className="p-5 space-y-5">
             <div>
               <h3 className="text-lg font-semibold text-gray-900">{detail.name}</h3>
@@ -140,6 +144,15 @@ export default function ActivityDetailDialog({ activityId, onClose, onParticipan
             ) : (
               <div className="border-t border-gray-100 pt-5 flex justify-center"><Loader2 className="w-6 h-6 text-gray-400 animate-spin" /></div>
             )}
+          </div>
+          {showParticipants && (
+            <section className="p-5 border-t md:border-t-0 border-gray-100 min-w-0" aria-labelledby="scan-list-title">
+              <h3 id="scan-list-title" className="font-semibold text-gray-900 mb-3">
+                รายชื่อนักศึกษาที่สแกน ({detail._count.activityHistories.toLocaleString('th-TH')} คน)
+              </h3>
+              <ParticipantsList activityId={activityId} />
+            </section>
+          )}
           </div>
         )}
       </div>
