@@ -102,7 +102,7 @@ export default async function EmployeeDashboardPage({
           <h3 className="text-xl font-bold text-blue-800 mb-4">เมนูด่วน</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              { label: 'สร้างกิจกรรม',        sub: 'เพิ่มกิจกรรมใหม่', color: 'blue',    href: '/emp/create' },
+              { label: 'สร้างกิจกรรม',        sub: 'เพิ่มกิจกรรมใหม่', color: 'blue',    href: '/emp/activity' },
               { label: 'จัดการ QR Code',       sub: 'สำหรับกิจกรรม',   color: 'purple',  href: '/emp/activity' },
               { label: 'รายงานการเข้าร่วม',   sub: 'ดูสถิติ',          color: 'emerald', href: '/emp/history' },
             ].map(({ label, sub, color, href }) => (

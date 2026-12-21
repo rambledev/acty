@@ -8,6 +8,8 @@ import { Suspense } from 'react';
 const SHOW_STAFF_LOGIN = false;
 
 type DemoRole = 'STUDENT' | 'EMPLOYEE' | 'ADMIN' | 'EXECUTIVE' | 'EXECUTIVE_FACULTY';
+// Demo buttons show only when NEXT_PUBLIC_DEMO_LOGIN=1 (build-time); the API refuses otherwise
+const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_LOGIN === '1';
 const DEMO_ROLES: { role: DemoRole; label: string; className: string }[] = [
   { role: 'STUDENT',   label: 'นักศึกษา',     className: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700' },
   { role: 'EMPLOYEE',  label: 'เจ้าหน้าที่',    className: 'bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700' },
@@ -141,6 +143,7 @@ function LoginForm() {
               </div>
             )}
 
+            {DEMO_ENABLED && (<>
             {/* ── Demo: present the system without a real login ── */}
             <div className="space-y-2">
               <p className="text-xs text-gray-400 font-medium uppercase tracking-wider text-center">ทดลองใช้งานระบบ</p>
@@ -163,6 +166,7 @@ function LoginForm() {
               <span className="text-xs text-gray-300">เข้าสู่ระบบจริง</span>
               <div className="flex-1 h-px bg-gray-100" />
             </div>
+            </>)}
 
             {/* ── ปุ่มหลัก: นักศึกษา ── */}
             <div className="space-y-2">

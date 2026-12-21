@@ -6,6 +6,9 @@ import type { Prisma, User } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { startSession, homeFor, safeRedirect } from '@/lib/login';
 
+// Off unless NEXT_PUBLIC_DEMO_LOGIN=1 (set it only for presentations): these accounts need no password
+const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_LOGIN === '1';
+
 // Demo key: a role, or EXECUTIVE_FACULTY (an executive scoped to one faculty)
 type DemoRole = User['role'] | 'EXECUTIVE_FACULTY';
 
@@ -33,6 +36,7 @@ const DEMO_USERS: Record<Exclude<DemoRole, 'STUDENT'>, Prisma.UserCreateInput> =
 };
 
 export async function POST(request: NextRequest) {
+  if (!DEMO_ENABLED) return NextResponse.json({ error: 'ไม่พบหน้าที่ต้องการ' }, { status: 404 });
   const { role, redirect } = await request.json().catch(() => ({}));
   console.log('[TestLogin][POST] START', { role });
   if (typeof role !== 'string' || (role !== 'STUDENT' && !Object.hasOwn(DEMO_USERS, role))) {

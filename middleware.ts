@@ -102,7 +102,7 @@ export async function middleware(request: NextRequest) {
   const protectedPaths = {
     admin: ['/admin'],
     employee: ['/emp'],
-    student: ['/std'],
+    student: ['/student'],
     executive: ['/exec'],
   };
 

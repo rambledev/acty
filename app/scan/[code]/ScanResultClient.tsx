@@ -123,7 +123,7 @@ export default function ScanResultClient({ code, user }: Props) {
               )}
 
               <button
-                onClick={() => router.push('/std/dashboard')}
+                onClick={() => router.push('/student/dashboard')}
                 className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold transition-all"
               >
                 ดูชั่วโมงสะสม
@@ -142,7 +142,7 @@ export default function ScanResultClient({ code, user }: Props) {
                 <p className="text-red-500 text-sm mt-1">{result.message}</p>
               </div>
               <button
-                onClick={() => router.push('/std/dashboard')}
+                onClick={() => router.push('/student/dashboard')}
                 className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold transition-all"
               >
                 กลับหน้าหลัก

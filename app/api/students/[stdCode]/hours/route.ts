@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { getRequiredHours, requiredHoursFor } from '@/lib/requirements';
+import { getSession } from '@/lib/auth';
 
 const prisma = new PrismaClient();
 
@@ -13,6 +14,16 @@ export async function GET(
 ) {
   try {
     const { stdCode } = await params;
+    // A student sees only their own hours; ADMIN looks students up on /admin/reports
+    const session = await getSession();
+    const own = session?.user.role === 'STUDENT'
+      ? (await prisma.user.findUnique({ where: { id: session.user.id }, select: { stdCode: true } }))?.stdCode
+      : null;
+    const allowed = session && (session.user.role === 'ADMIN' || (own != null && own === stdCode));
+    if (!allowed) {
+      console.error('[StudentHours][GET] ERROR forbidden', { stdCode, role: session?.user.role });
+      return NextResponse.json({ error: 'ไม่มีสิทธิ์ดูข้อมูลนี้' }, { status: session ? 403 : 401 });
+    }
 
     // ดึงข้อมูลนักศึกษา
     const student = await prisma.student.findUnique({
