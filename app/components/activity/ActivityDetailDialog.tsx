@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X, Download, Loader2, Users } from 'lucide-react';
+import { X, Download, Loader2, Users, Maximize } from 'lucide-react';
+import FullscreenQr from './FullscreenQr';
 import { radiusLabel } from '@/lib/geo';
 import { useLiveQr } from '@/lib/use-live-qr';
 import { ParticipantsList } from './ParticipantsDialog';
@@ -34,6 +35,7 @@ export default function ActivityDetailDialog({ activityId, onClose, onParticipan
 }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const { qr, image: qrImage, status: qrStatus } = useLiveQr(activityId, !hideQr);
+  const [fullscreen, setFullscreen] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -132,7 +134,12 @@ export default function ActivityDetailDialog({ activityId, onClose, onParticipan
                   {qr.expiredAt && row('หมดอายุ', <span className={expired ? 'text-red-600' : ''}>{fmt(qr.expiredAt)}</span>)}
                 </div>
                 {qr.rotateSec ? (
-                  <p className="mt-4 text-xs text-center text-gray-600">QR แบบป้องกันเปลี่ยนเองอัตโนมัติ จึงดาวน์โหลดไม่ได้ ให้เปิดหน้าต่างนี้แสดงบนจอที่หน้างาน</p>
+                  <>
+                    <button onClick={() => setFullscreen(true)} disabled={!qrImage} className="mt-4 w-full flex items-center justify-center gap-2 bg-green-600 text-white py-2.5 rounded-xl hover:bg-green-700 disabled:opacity-50 text-sm font-medium">
+                      <Maximize className="w-4 h-4" /> แสดง QR Code เต็มจอ
+                    </button>
+                    <p className="mt-2 text-xs text-center text-gray-600">QR แบบป้องกันเปลี่ยนเองอัตโนมัติ จึงดาวน์โหลดไม่ได้ ให้แสดงเต็มจอบนจอหรือโปรเจกเตอร์ที่หน้างาน</p>
+                  </>
                 ) : (
                   <button onClick={download} disabled={!qrImage} className="mt-4 w-full flex items-center justify-center gap-2 bg-green-600 text-white py-2.5 rounded-xl hover:bg-green-700 disabled:opacity-50 text-sm font-medium">
                     <Download className="w-4 h-4" /> ดาวน์โหลด QR Code
@@ -156,6 +163,7 @@ export default function ActivityDetailDialog({ activityId, onClose, onParticipan
           </div>
         )}
       </div>
+      {fullscreen && qr && detail && <FullscreenQr activityName={detail.name} qr={qr} image={qrImage} onClose={() => setFullscreen(false)} />}
     </div>
   );
 }

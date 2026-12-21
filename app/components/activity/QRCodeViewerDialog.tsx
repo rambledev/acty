@@ -4,7 +4,8 @@
 import { radiusLabel } from '@/lib/geo';
 import { useState } from 'react';
 import { useLiveQr } from '@/lib/use-live-qr';
-import { X, Download, Printer, Copy, Check, RefreshCw } from 'lucide-react';
+import { X, Download, Printer, Copy, Check, RefreshCw, Maximize } from 'lucide-react';
+import FullscreenQr from './FullscreenQr';
 
 interface QRCodeViewerDialogProps {
   open: boolean;
@@ -21,6 +22,7 @@ export default function QRCodeViewerDialog({
 }: QRCodeViewerDialogProps) {
   const { qr: qrCodeData, url: qrUrl, image: qrImageUrl, status } = useLiveQr(activityId, open);
   const [copied, setCopied] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   const handleDownload = () => {
     if (!qrImageUrl) return;
@@ -176,9 +178,14 @@ export default function QRCodeViewerDialog({
 
           {/* URL (protected QR: hidden, the code changes and must be scanned on site) */}
           {rotating ? (
-            <p className="w-full mt-4 text-xs text-center text-gray-600 bg-amber-50 rounded-lg p-2.5">
-              QR แบบป้องกันเปลี่ยนทุก {qrCodeData.rotateSec} วินาที เปิดหน้าต่างนี้ค้างไว้บนจอให้นักศึกษาสแกนที่หน้างาน (ดาวน์โหลด/พิมพ์ไม่ได้)
-            </p>
+            <div className="w-full mt-4 space-y-2">
+              <button onClick={() => setFullscreen(true)} disabled={!qrImageUrl} className="w-full flex items-center justify-center gap-2 bg-green-600 text-white py-2.5 rounded-xl hover:bg-green-700 disabled:opacity-50 text-sm font-medium">
+                <Maximize className="w-4 h-4" /> แสดง QR Code เต็มจอ
+              </button>
+              <p className="text-xs text-center text-gray-600 bg-amber-50 rounded-lg p-2.5">
+                QR แบบป้องกันเปลี่ยนทุก {qrCodeData.rotateSec} วินาที แสดงเต็มจอบนจอหรือโปรเจกเตอร์ให้นักศึกษาสแกนที่หน้างาน (ดาวน์โหลด/พิมพ์ไม่ได้)
+              </p>
+            </div>
           ) : (
           <div className="w-full mt-4">
             <div className="flex items-center gap-2 bg-gray-50 rounded-lg p-2.5">
@@ -219,6 +226,7 @@ export default function QRCodeViewerDialog({
           </button>
         </div>}
       </div>
+      {fullscreen && <FullscreenQr activityName={activityName} qr={qrCodeData} image={qrImageUrl} onClose={() => setFullscreen(false)} />}
     </div>
   );
 }
