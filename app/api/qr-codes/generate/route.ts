@@ -3,8 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
 import { randomBytes } from 'crypto';
-import { RADIUS_OPTIONS, parsePosition } from '@/lib/geo';
-import { ROTATE_OPTIONS } from '@/lib/qr-token';
+import { parseQrSettings } from '@/lib/qr-settings';
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,21 +24,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { activityId, maxUses, expiredAt, radiusM, center, rotateSec } = body;
-    console.log('[QRGenerate][POST] START', { activityId, maxUses, radiusM, rotateSec, hasCenter: !!center });
+    const { activityId } = body;
+    console.log('[QRGenerate][POST] START', { activityId, radiusM: body.radiusM, rotateSec: body.rotateSec });
 
     if (!activityId) {
       return NextResponse.json({ error: 'กรุณาระบุกิจกรรม' }, { status: 400 });
     }
-    // Scan area is optional; when set it needs one of the fixed radii and the creator's position
-    const area = radiusM == null ? null : parsePosition(center);
-    if (radiusM != null && (!RADIUS_OPTIONS.includes(radiusM) || !area)) {
-      return NextResponse.json({ error: 'กรุณาเลือกรัศมีและระบุตำแหน่งจุดศูนย์กลาง' }, { status: 400 });
-    }
-    // Protected mode = rotating code + scan area
-    if (rotateSec != null && (!ROTATE_OPTIONS.includes(rotateSec) || !area)) {
-      return NextResponse.json({ error: 'แบบป้องกันต้องเลือกรัศมีและเวลาเปลี่ยน QR Code' }, { status: 400 });
-    }
+    const parsed = parseQrSettings(body);
+    if ('error' in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     // ตรวจสอบว่ากิจกรรมมีอยู่จริง
     const activity = await prisma.activity.findUnique({
@@ -48,6 +40,9 @@ export async function POST(request: NextRequest) {
 
     if (!activity) {
       return NextResponse.json({ error: 'ไม่พบกิจกรรม' }, { status: 404 });
+    }
+    if (userRole !== 'ADMIN' && activity.createdById !== sessionData.user.id) {
+      return NextResponse.json({ error: 'คุณไม่มีสิทธิ์สร้าง QR Code ของกิจกรรมนี้' }, { status: 403 });
     }
 
     // ตรวจสอบว่ากิจกรรมนี้มี QR Code อยู่แล้วหรือไม่ (1 กิจกรรม = 1 QR)
@@ -74,12 +69,9 @@ export async function POST(request: NextRequest) {
         code,
         activityId: Number(activityId),
         type: 'MULTI_USE',
-        maxUses: maxUses || 50,
         currentUses: 0,
         isUsed: false,
-        expiredAt: expiredAt ? new Date(expiredAt) : null,
-        ...(area ? { centerLat: area.lat, centerLng: area.lng, radiusM } : {}),
-        rotateSec: rotateSec ?? null,
+        ...parsed.data,
       },
     });
     console.log('[QRGenerate][POST] END', { id: qrCode.id, radiusM: qrCode.radiusM, rotateSec: qrCode.rotateSec });

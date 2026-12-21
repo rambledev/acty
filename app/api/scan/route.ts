@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
 import { checkScanArea } from '@/lib/geo';
 import { checkQrToken, splitScanCode } from '@/lib/qr-token';
+import { scanBlockReason } from '@/lib/qr-status';
 
 export async function POST(request: NextRequest) {
   try {
@@ -58,29 +59,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ตรวจสอบว่า QR Code หมดอายุหรือไม่
-    if (qrCode.expiredAt && new Date(qrCode.expiredAt) < new Date()) {
-      return NextResponse.json(
-        { error: 'QR Code นี้หมดอายุแล้ว' },
-        { status: 400 }
-      );
-    }
-
-    // ตรวจสอบจำนวนการใช้งาน
-    if (qrCode.currentUses >= qrCode.maxUses) {
-      return NextResponse.json(
-        { error: 'QR Code นี้ถูกใช้งานเต็มจำนวนแล้ว' },
-        { status: 400 }
-      );
-    }
-
-    // ตรวจสอบว่ากิจกรรมยัง active อยู่หรือไม่
-    if (qrCode.activity.status !== 'ACTIVE') {
-      return NextResponse.json(
-        { error: 'กิจกรรมนี้ไม่เปิดให้บันทึกแล้ว' },
-        { status: 400 }
-      );
-    }
+    // Same rule as /api/students/scan and the status badges
+    const blocked = scanBlockReason({ ...qrCode, activityStatus: qrCode.activity.status });
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
 
     const stale = checkQrToken(qrCode, token);
     if (stale) return NextResponse.json(stale.body, { status: stale.status });

@@ -4,6 +4,7 @@
 import { radiusLabel } from '@/lib/geo';
 import { useState } from 'react';
 import { useLiveQr } from '@/lib/use-live-qr';
+import { scanBlockReason } from '@/lib/qr-status';
 import { X, Download, Printer, Copy, Check, RefreshCw, Maximize } from 'lucide-react';
 import FullscreenQr from './FullscreenQr';
 
@@ -91,8 +92,8 @@ export default function QRCodeViewerDialog({
   }
   const rotating = !!qrCodeData.rotateSec;
 
-  const isExpired = qrCodeData.expiredAt && new Date(qrCodeData.expiredAt) < new Date();
-  const isFull = qrCodeData.currentUses >= qrCodeData.maxUses;
+  const isExpired = !!qrCodeData.expiredAt && new Date(qrCodeData.expiredAt) < new Date();
+  const blocked = scanBlockReason(qrCodeData); // same rule as the scan APIs
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -122,11 +123,9 @@ export default function QRCodeViewerDialog({
                 className="w-64 h-64 rounded-lg"
               />
               {/* Status Badge */}
-              {(isExpired || isFull) && (
-                <div className="absolute inset-0 bg-black bg-opacity-60 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-lg">
-                    {isExpired ? 'หมดอายุ' : 'เต็มแล้ว'}
-                  </span>
+              {blocked && (
+                <div className="absolute inset-0 bg-black bg-opacity-60 rounded-lg flex items-center justify-center p-4">
+                  <span className="text-white font-bold text-lg text-center">สแกนไม่ได้</span>
                 </div>
               )}
             </div>
@@ -168,10 +167,8 @@ export default function QRCodeViewerDialog({
             )}
             <div className="flex justify-between text-sm">
               <span className="text-gray-500">สถานะ:</span>
-              <span className={`font-medium ${
-                isExpired ? 'text-red-600' : isFull ? 'text-orange-600' : 'text-green-600'
-              }`}>
-                {isExpired ? 'หมดอายุ' : isFull ? 'เต็มแล้ว' : 'ใช้งานได้'}
+              <span className={`font-medium text-right ${blocked ? 'text-red-600' : 'text-green-600'}`}>
+                {blocked ? `สแกนไม่ได้ · ${blocked}` : 'สแกนได้'}
               </span>
             </div>
           </div>

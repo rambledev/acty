@@ -131,7 +131,7 @@ export default function ScanAreaPicker({ value, onChange }: { value: ScanArea; o
           <li>ที่หน้างานกด &quot;ดู QR&quot; แล้ว &quot;แสดง QR Code เต็มจอ&quot; ค้างไว้ให้นักศึกษาสแกน QR จะเปลี่ยนเองอัตโนมัติ ดาวน์โหลดหรือพิมพ์ไม่ได้</li>
           <li>นักศึกษาต้องอนุญาตตำแหน่งตอนสแกน ในอาคาร GPS อาจคลาดเคลื่อน 20–100 ม. แนะนำรัศมีอย่างน้อย 300 ม.</li>
         </ol>
-        <p className="mt-1">รูปแบบ QR Code กำหนดได้ตอนสร้าง QR Code เท่านั้น</p>
+        <p className="mt-1">เปลี่ยนรูปแบบภายหลังได้ที่ปุ่ม &quot;จัดการ QR&quot; (QR Code เดิมที่พิมพ์ไว้จะใช้ไม่ได้หากเปลี่ยนเป็นแบบป้องกัน)</p>
       </details>
     </div>
   );

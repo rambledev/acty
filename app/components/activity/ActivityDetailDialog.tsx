@@ -5,6 +5,7 @@ import { X, Download, Loader2, Users, Maximize } from 'lucide-react';
 import FullscreenQr from './FullscreenQr';
 import { radiusLabel } from '@/lib/geo';
 import { useLiveQr } from '@/lib/use-live-qr';
+import { scanBlockReason } from '@/lib/qr-status';
 import { ParticipantsList } from './ParticipantsDialog';
 
 interface Detail {
@@ -129,6 +130,7 @@ export default function ActivityDetailDialog({ activityId, onClose, onParticipan
                   ? <img src={qrImage} alt={`QR Code ${detail.name}`} className="w-56 h-56 rounded-lg" />
                   : <div className="w-56 h-56 bg-gray-100 rounded-lg" />}
                 <div className="w-full mt-3 space-y-1">
+                  {row('สถานะ', (() => { const b = scanBlockReason(qr); return <span className={b ? 'text-red-600' : 'text-green-700'}>{b ? `สแกนไม่ได้ · ${b}` : 'สแกนได้'}</span>; })())}
                   {row('รูปแบบ', qr.rotateSec ? `ป้องกัน · เปลี่ยนทุก ${qr.rotateSec} วินาที` : 'ปกติ')}
                   {row('พื้นที่สแกน', qr.radiusM ? `รัศมี ${radiusLabel(qr.radiusM)}` : 'ไม่จำกัด')}
                   {qr.expiredAt && row('หมดอายุ', <span className={expired ? 'text-red-600' : ''}>{fmt(qr.expiredAt)}</span>)}

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { checkScanArea } from '@/lib/geo';
 import { checkQrToken, splitScanCode } from '@/lib/qr-token';
+import { scanBlockReason } from '@/lib/qr-status';
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,15 +29,10 @@ export async function POST(request: NextRequest) {
     });
 
     if (!qr)              return NextResponse.json({ error: 'ไม่พบ QR Code นี้ในระบบ' },       { status: 404 });
-    if (!qr.isActive)     return NextResponse.json({ error: 'QR Code นี้ถูกปิดใช้งานแล้ว' },   { status: 400 });
-    if (qr.activity.status !== 'ACTIVE')
-                          return NextResponse.json({ error: 'กิจกรรมนี้ปิดรับสมัครแล้ว' },     { status: 400 });
-    if (qr.expiredAt && qr.expiredAt < new Date())
-                          return NextResponse.json({ error: 'QR Code หมดอายุแล้ว' },           { status: 400 });
+    const blocked = scanBlockReason({ ...qr, activityStatus: qr.activity.status });
+    if (blocked)          return NextResponse.json({ error: blocked },                         { status: 400 });
     if (qr.type === 'SINGLE_USE'  && qr.isUsed)
                           return NextResponse.json({ error: 'QR Code นี้ถูกใช้งานแล้ว' },      { status: 400 });
-    if (qr.type === 'LIMITED_USE' && qr.currentUses >= qr.maxUses)
-                          return NextResponse.json({ error: 'QR Code ถึงขีดจำกัดการใช้งาน' }, { status: 400 });
     const stale = checkQrToken(qr, token);
     if (stale) return NextResponse.json(stale.body, { status: stale.status });
     const outside = checkScanArea(qr, location);

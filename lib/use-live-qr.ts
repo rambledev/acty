@@ -7,11 +7,16 @@ import QRCode from 'qrcode';
 export type LiveQr = {
   code: string; scanCode: string; maxUses: number; currentUses: number; expiredAt: string | null;
   radiusM: number | null; rotateSec: number | null; nextInSec: number | null;
+  isActive: boolean | null; activityStatus: string; centerLat: number | null; centerLng: number | null;
 };
-export type LiveQrState = { status: 'loading' | 'none' | 'ok' | 'error'; qr: LiveQr | null; url: string; image: string };
+export type LiveQrState = {
+  status: 'loading' | 'none' | 'ok' | 'error'; qr: LiveQr | null; url: string; image: string;
+  reload: () => void; // refetch now, e.g. after its settings changed
+};
 
 export function useLiveQr(activityId: number | string | null, enabled = true): LiveQrState {
-  const [state, setState] = useState<LiveQrState>({ status: 'loading', qr: null, url: '', image: '' });
+  const [state, setState] = useState<Omit<LiveQrState, 'reload'>>({ status: 'loading', qr: null, url: '', image: '' });
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!enabled || activityId == null) return;
@@ -45,7 +50,7 @@ export function useLiveQr(activityId: number | string | null, enabled = true): L
     };
     load();
     return () => { alive = false; clearTimeout(timer); };
-  }, [activityId, enabled]);
+  }, [activityId, enabled, version]);
 
-  return state;
+  return { ...state, reload: () => setVersion((v) => v + 1) };
 }

@@ -2,12 +2,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, Search, QrCode, Eye, Edit, Trash2, Calendar, Power, PowerOff, RefreshCw, FileText, ShieldCheck } from 'lucide-react';
+import { Plus, Search, QrCode, Eye, Edit, Trash2, Calendar, Power, PowerOff, RefreshCw, FileText, ShieldCheck, Settings } from 'lucide-react';
 import { radiusLabel } from '@/lib/geo';
 import { usePathname, useRouter } from 'next/navigation';
 import CreateActivityDialog, { type CreatedActivity } from '../../../components/activity/CreateActivityDialog';
-import type { ScanArea } from '../../../components/activity/ScanAreaPicker';
-import GenerateQRDialog from '../../../components/activity/GenerateQRDialog';
+import ManageQrDialog from '../../../components/activity/ManageQrDialog';
+import { scanBlockReason } from '@/lib/qr-status';
 import QRCodeViewerDialog from '../../../components/activity/QRCodeViewerDialog';
 import ParticipantsDialog from '../../../components/activity/ParticipantsDialog';
 import ActivityDetailDialog from '../../../components/activity/ActivityDetailDialog';
@@ -44,6 +44,7 @@ interface Activity {
     type: string;
     radiusM: number | null;
     rotateSec: number | null;
+    expiredAt: string | null;
   }>;
   qrCodesUsed: number;
   qrCodesUnused: number;
@@ -51,6 +52,24 @@ interface Activity {
   qrCodesInactive: number;
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+// Can students scan this activity's QR right now? Same rule as the scan APIs (lib/qr-status)
+function QrScanBadge({ qr, activityStatus }: {
+  qr?: { isActive: boolean; expiredAt: string | null; currentUses: number; maxUses: number };
+  activityStatus: string;
+}) {
+  if (!qr) return <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-600">ยังไม่มี QR</span>;
+  const blocked = scanBlockReason({ ...qr, activityStatus });
+  return (
+    <div>
+      <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full ${blocked ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${blocked ? 'bg-red-600' : 'bg-green-600'}`} aria-hidden />
+        {blocked ? 'สแกนไม่ได้' : 'สแกนได้'}
+      </span>
+      {blocked && <p className="text-xs text-red-700 mt-1 whitespace-normal max-w-[14rem]">{blocked}</p>}
+    </div>
+  );
 }
 
 // Which kind of QR the activity has: protected (radius + rotating), radius only (older codes), normal, or none yet
@@ -111,12 +130,11 @@ export default function ActivitiesPage() {
 
   // Dialog states
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [showQRDialog, setShowQRDialog] = useState(false);
+  const [manageQrOf, setManageQrOf] = useState<Activity | null>(null);
   const [showQRViewer, setShowQRViewer] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState<CreatedActivity | null>(null); // only id, name, group, hours are needed
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
-  const [qrToggleLoading, setQrToggleLoading] = useState<string | null>(null);
   const [participantsOf, setParticipantsOf] = useState<Activity | null>(null);
 
   // ดึงข้อมูล user ปัจจุบัน
@@ -211,36 +229,9 @@ export default function ActivitiesPage() {
     return activity._count && activity._count.qrCodes > 0;
   };
 
-  // ตรวจสอบสถานะ QR Code
-  const getQRStatus = (activity: Activity) => {
-    if (activity.qrCodes && activity.qrCodes.length > 0) {
-      return activity.qrCodes[0].isActive;
-    }
-    return false;
-  };
-
-  const [qrArea, setQrArea] = useState<ScanArea | undefined>(undefined);
-
-  // With a scan radius chosen, go straight on to the QR code step using it
-  const handleCreateSuccess = (created: CreatedActivity, area: ScanArea | null) => {
+  // The activity and its QR code are saved together
+  const handleCreateSuccess = () => {
     setShowCreateDialog(false);
-    loadActivities();
-    if (area) {
-      setSelectedActivity(created);
-      setQrArea(area);
-      setShowQRDialog(true);
-    }
-  };
-
-  const handleGenerateQR = (activity: Activity) => {
-    setSelectedActivity(activity);
-    setShowQRDialog(true);
-  };
-
-  const handleQRGenerated = () => {
-    setShowQRDialog(false);
-    setSelectedActivity(null);
-    setQrArea(undefined);
     loadActivities();
   };
 
@@ -255,65 +246,6 @@ export default function ActivitiesPage() {
     router.push(`${pathname}/${activity.id}/edit`);
   };
 
-  // Toggle QR Code Status
-  const handleToggleQRStatus = async (activity: Activity) => {
-    if (!activity.qrCodes || activity.qrCodes.length === 0) {
-      alert('ไม่พบ QR Code สำหรับกิจกรรมนี้');
-      return;
-    }
-
-    try {
-      setQrToggleLoading(activity.id);
-      const qrCode = activity.qrCodes[0];
-      const newStatus = !qrCode.isActive;
-
-      console.log(`Toggling QR status for activity ${activity.id} to ${newStatus}`);
-
-      const res = await fetch(`/api/activities/${activity.id}/qrcode/toggle`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          isActive: newStatus,
-        }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'อัพเดทสถานะไม่สำเร็จ');
-      }
-
-      const result = await res.json();
-      console.log('Toggle result:', result);
-
-      // อัพเดทข้อมูลใน state
-      setActivities(prev => 
-        prev.map(act => 
-          act.id === activity.id 
-            ? {
-                ...act,
-                qrCodes: act.qrCodes?.map(qr => ({
-                  ...qr,
-                  isActive: newStatus
-                }))
-              }
-            : act
-        )
-      );
-
-      // แสดงข้อความสำเร็จ
-      const message = `QR Code ${newStatus ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}สำเร็จ`;
-      console.log(message);
-      
-      // อัพเดท UI โดยไม่ต้องแสดง alert
-    } catch (error: any) {
-      console.error('Toggle QR error:', error);
-      alert(`เกิดข้อผิดพลาด: ${error.message}`);
-    } finally {
-      setQrToggleLoading(null);
-    }
-  };
 
   // ลบกิจกรรม
   const handleDelete = async (activityId: string) => {
@@ -545,7 +477,6 @@ export default function ActivitiesPage() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {filteredActivities.map((activity) => {
                   const userCanEdit = canEditDelete(activity);
-                  const qrActive = getQRStatus(activity);
                   
                   return (
                     <tr key={activity.id} className="hover:bg-gray-50">
@@ -603,49 +534,27 @@ export default function ActivitiesPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          {hasQRCode(activity) ? (
-                            <>
-                              <button
-                                onClick={() => handleViewQR(activity)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
-                              >
-                                <QrCode className="w-4 h-4" />
-                                ดู QR
-                              </button>
-                              
-                              {/* QR Status Toggle Switch */}
-                              {userCanEdit && (
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    onClick={() => handleToggleQRStatus(activity)}
-                                    disabled={qrToggleLoading === activity.id}
-                                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
-                                      qrActive ? 'bg-green-600' : 'bg-gray-200'
-                                    } ${qrToggleLoading === activity.id ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                    title={`คลิกเพื่อ${qrActive ? 'ปิด' : 'เปิด'} QR Code`}
-                                  >
-                                    <span
-                                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
-                                        qrActive ? 'translate-x-6' : 'translate-x-1'
-                                      }`}
-                                    />
-                                  </button>
-                                  <span className={`text-xs font-medium ${qrActive ? 'text-green-600' : 'text-gray-500'}`}>
-                                    {qrToggleLoading === activity.id ? 'กำลังอัพเดท...' : (qrActive ? 'เปิด' : 'ปิด')}
-                                  </span>
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            userCanEdit && (
-                              <button
-                                onClick={() => handleGenerateQR(activity)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium"
-                              >
-                                <Plus className="w-4 h-4" />
-                                สร้าง QR
-                              </button>
-                            )
+                          <QrScanBadge qr={activity.qrCodes?.[0]} activityStatus={activity.status} />
+                        </div>
+                        <div className="flex items-center gap-2 mt-2">
+                          {hasQRCode(activity) && (
+                            <button
+                              onClick={() => handleViewQR(activity)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
+                            >
+                              <QrCode className="w-4 h-4" />
+                              ดู QR
+                            </button>
+                          )}
+                          {userCanEdit && (
+                            <button
+                              onClick={() => setManageQrOf(activity)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium"
+                              aria-label={`จัดการ QR Code ${activity.name}`}
+                            >
+                              <Settings className="w-4 h-4" />
+                              {hasQRCode(activity) ? 'จัดการ QR' : 'สร้าง QR'}
+                            </button>
                           )}
                         </div>
                       </td>
@@ -765,18 +674,8 @@ export default function ActivitiesPage() {
         onSuccess={handleCreateSuccess}
       />
 
-      {selectedActivity && (
-        <GenerateQRDialog
-          open={showQRDialog}
-          onClose={() => {
-            setShowQRDialog(false);
-            setSelectedActivity(null);
-            setQrArea(undefined);
-          }}
-          initialArea={qrArea}
-          onSuccess={handleQRGenerated}
-          activity={selectedActivity}
-        />
+      {manageQrOf && (
+        <ManageQrDialog activity={manageQrOf} onClose={() => setManageQrOf(null)} onChanged={loadActivities} />
       )}
 
       {detailOf && (

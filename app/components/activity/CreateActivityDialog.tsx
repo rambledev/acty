@@ -3,15 +3,14 @@
 
 import { useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
-import ScanAreaPicker, { NO_AREA, areaReady, type ScanArea } from './ScanAreaPicker';
+import QrSettingsFields, { defaultQrSettings, qrSettingsBody, qrSettingsReady, type QrSettings } from './QrSettingsFields';
 
 export type CreatedActivity = { id: string; name: string; group: 'CENTRAL' | 'FACULTY' | 'FREE'; hours: number };
 
 interface CreateActivityDialogProps {
   open: boolean;
   onClose: () => void;
-  // area is set when a scan radius was chosen: the caller continues to the QR code step with it
-  onSuccess: (activity: CreatedActivity, area: ScanArea | null) => void;
+  onSuccess: (activity: CreatedActivity) => void; // the activity was saved together with its QR code
 }
 
 const activityTypes = [
@@ -23,10 +22,10 @@ const activityTypes = [
 export default function CreateActivityDialog({ open, onClose, onSuccess }: CreateActivityDialogProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [area, setArea] = useState<ScanArea>(NO_AREA); // default: no radius
+  const [qr, setQr] = useState<QrSettings>(defaultQrSettings); // QR is created with the activity
 
   const close = () => {
-    setArea(NO_AREA);
+    setQr(defaultQrSettings());
     setError('');
     onClose();
   };
@@ -48,6 +47,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         hours: Number(formData.get('hours')),
         startDate: formData.get('date') as string || null,
         location: formData.get('location') as string || null,
+        qr: qrSettingsBody(qr),
       };
 
       const response = await fetch('/api/activities', {
@@ -63,9 +63,9 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         throw new Error(result.error || 'สร้างกิจกรรมไม่สำเร็จ');
       }
 
-      console.log('[CreateActivityDialog][handleSubmit] END', { id: result.id, radiusM: area.radiusM });
-      onSuccess(result as CreatedActivity, area.radiusM ? area : null);
-      setArea(NO_AREA);
+      console.log('[CreateActivityDialog][handleSubmit] END', { id: result.id, radiusM: qr.area.radiusM });
+      onSuccess(result as CreatedActivity);
+      setQr(defaultQrSettings());
     } catch (err) {
       console.error('[CreateActivityDialog][handleSubmit] ERROR', { err });
       setError(err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการสร้างกิจกรรม');
@@ -194,14 +194,11 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
             />
           </div>
 
-          <div className="border-t border-gray-100 pt-4">
-            <ScanAreaPicker value={area} onChange={setArea} />
-            {area.radiusM != null && (
-              <p className="text-xs text-gray-500 mt-2">
-                เมื่อกดบันทึก ระบบจะเปิดหน้าต่าง &quot;สร้าง QR Code&quot; ต่อให้ทันที พร้อมรูปแบบที่เลือกไว้
-              </p>
-            )}
-          </div>
+          <fieldset className="border-t border-gray-100 pt-4 space-y-3">
+            <legend className="text-base font-semibold text-gray-900 pt-4">QR Code สำหรับสแกน</legend>
+            <p className="text-xs text-gray-500">ระบบสร้าง QR Code ให้พร้อมกับกิจกรรม แก้ไขภายหลังได้ที่ปุ่ม &quot;จัดการ QR&quot;</p>
+            <QrSettingsFields value={qr} onChange={setQr} />
+          </fieldset>
 
           <div className="flex justify-end gap-3 pt-4">
             <button
@@ -213,11 +210,11 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
             </button>
             <button
               type="submit"
-              disabled={loading || !areaReady(area)}
-              className="px-4 py-2 text-black border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              disabled={loading || !qrSettingsReady(qr)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              บันทึก
+              บันทึกกิจกรรมและสร้าง QR Code
             </button>
           </div>
         </form>

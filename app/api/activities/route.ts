@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { realHistory } from '@/lib/test-students';
+import { parseQrSettings } from '@/lib/qr-settings';
+import { randomBytes } from 'crypto';
 
 export async function GET(request: NextRequest) {
   try {
@@ -37,6 +39,7 @@ export async function GET(request: NextRequest) {
             createdAt: true,
             radiusM: true,
             rotateSec: true,
+            expiredAt: true,
           }
         } : {
           select: {
@@ -46,6 +49,7 @@ export async function GET(request: NextRequest) {
             maxUses: true,
             radiusM: true,
             rotateSec: true,
+            expiredAt: true,
           }
         },
         _count: {
@@ -171,6 +175,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Every activity gets its QR code in the same write (no activity without a QR)
+    const qr = parseQrSettings((body.qr ?? {}) as Record<string, unknown>);
+    if ('error' in qr) return NextResponse.json({ error: qr.error }, { status: 400 });
+
     console.log('Creating activity with session user:', {
       id: session.user.id,
       name: session.user.name,
@@ -189,6 +197,7 @@ export async function POST(request: NextRequest) {
         organizer: organizer?.trim() || null,
         status: status as 'ACTIVE' | 'INACTIVE' | 'CANCELLED',
         createdById: session.user.id, // ใช้ session.userId แทน session.id
+        qrCodes: { create: { code: randomBytes(16).toString('hex'), type: 'MULTI_USE', ...qr.data } },
       },
       include: {
         createdBy: {
