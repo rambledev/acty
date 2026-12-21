@@ -2,8 +2,8 @@
 // QR mode: normal (scan anywhere, fixed code) or protected (scan radius around this device + rotating code)
 'use client';
 
-import { useState } from 'react';
-import { Loader2, MapPin, Info } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Loader2, MapPin, Info, CheckCircle2 } from 'lucide-react';
 import { RADIUS_OPTIONS, radiusLabel, type Position } from '@/lib/geo';
 import { getPosition } from '@/lib/scan-client';
 import OpenInChrome, { LocationHelp } from '@/app/components/OpenInChrome';
@@ -16,10 +16,44 @@ export const NO_AREA: ScanArea = { radiusM: null, center: null, rotateSec: null 
 // Ready to submit: normal mode, or protected mode with a centre
 export const areaReady = (a: ScanArea) => a.radiusM == null || a.center != null;
 
+type PermState = 'granted' | 'prompt' | 'denied' | 'unknown';
+
+// Browser's location permission for this site, kept live (the Permissions API is missing on some browsers)
+function useLocationPermission(): [PermState, () => void] {
+  const [state, setState] = useState<PermState>('unknown');
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let status: PermissionStatus | undefined;
+    const sync = () => status && setState(status.state as PermState);
+    navigator.permissions?.query({ name: 'geolocation' }).then((s) => { status = s; sync(); s.onchange = sync; }).catch(() => {});
+    return () => { if (status) status.onchange = null; };
+  }, [version]);
+  return [state, () => setVersion((v) => v + 1)];
+}
+
 export default function ScanAreaPicker({ value, onChange }: { value: ScanArea; onChange: (v: ScanArea) => void }) {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
   const { radiusM, center, rotateSec } = value;
+  const [perm, recheckPerm] = useLocationPermission();
+  const [asking, setAsking] = useState(false);
+
+  // Shows the browser's own "allow location" prompt; once denied the browser never asks again, so show the steps
+  const allow = async () => {
+    console.log('[ScanAreaPicker][allow] START', { perm });
+    setAsking(true);
+    setError('');
+    try {
+      const pos = await getPosition();
+      if (radiusM != null) onChange({ ...value, center: pos });
+      console.log('[ScanAreaPicker][allow] END', { accuracy: pos.accuracy });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'ไม่สามารถระบุตำแหน่งได้ กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      setAsking(false);
+      recheckPerm();
+    }
+  };
 
   const locate = async (r: number | null) => {
     console.log('[ScanAreaPicker][locate] START', { radiusM: r });
@@ -68,6 +102,25 @@ export default function ScanAreaPicker({ value, onChange }: { value: ScanArea; o
           ))}
         </div>
       </fieldset>
+      <div className="mt-3 rounded-xl border border-gray-200 p-3 text-sm">
+        {perm === 'granted' ? (
+          <p className="flex items-center gap-2 text-green-800"><CheckCircle2 className="w-4 h-4" aria-hidden /> เว็บไซต์ได้รับอนุญาตให้เข้าถึงตำแหน่งแล้ว</p>
+        ) : perm === 'denied' ? (
+          <div className="space-y-2">
+            <p className="text-red-700">เบราว์เซอร์ปิดกั้นการเข้าถึงตำแหน่งของเว็บไซต์นี้ ต้องเปิดในการตั้งค่าของเบราว์เซอร์ตามขั้นตอนด้านล่าง แล้วรีเฟรชหน้า</p>
+            <LocationHelp />
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={allow} disabled={asking}
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 font-medium">
+              {asking ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <MapPin className="w-4 h-4" aria-hidden />}
+              อนุญาตให้เว็บไซต์เข้าถึงตำแหน่ง
+            </button>
+            <span className="text-gray-600">กด &quot;อนุญาต&quot; เมื่อเบราว์เซอร์ถาม (ใช้เฉพาะ QR แบบป้องกัน)</span>
+          </div>
+        )}
+      </div>
       {radiusM != null && (
         <div className="grid grid-cols-2 gap-2 mt-3">
           <div>
