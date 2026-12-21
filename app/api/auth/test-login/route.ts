@@ -6,8 +6,9 @@ import type { Prisma, User } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { startSession, homeFor, safeRedirect } from '@/lib/login';
 
-// Off unless NEXT_PUBLIC_DEMO_LOGIN=1 (set it only for presentations): these accounts need no password
-const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_LOGIN === '1';
+// On for now so the system can be previewed; set NEXT_PUBLIC_DEMO_LOGIN=0 (or remove this) to switch it off.
+// These accounts need no password.
+const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_LOGIN !== '0';
 
 // Demo key: a role, or EXECUTIVE_FACULTY (an executive scoped to one faculty)
 type DemoRole = User['role'] | 'EXECUTIVE_FACULTY';

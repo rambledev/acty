@@ -9,8 +9,8 @@ import OpenInChrome from '@/app/components/OpenInChrome';
 const SHOW_STAFF_LOGIN = false;
 
 type DemoRole = 'STUDENT' | 'EMPLOYEE' | 'ADMIN' | 'EXECUTIVE' | 'EXECUTIVE_FACULTY';
-// Demo buttons show only when NEXT_PUBLIC_DEMO_LOGIN=1 (build-time); the API refuses otherwise
-const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_LOGIN === '1';
+// Demo buttons are on until NEXT_PUBLIC_DEMO_LOGIN=0 is set at build time; the API refuses when off
+const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_LOGIN !== '0';
 const DEMO_ROLES: { role: DemoRole; label: string; className: string }[] = [
   { role: 'STUDENT',   label: 'นักศึกษา',     className: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700' },
   { role: 'EMPLOYEE',  label: 'เจ้าหน้าที่',    className: 'bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700' },
