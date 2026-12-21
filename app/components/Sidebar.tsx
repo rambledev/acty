@@ -79,7 +79,7 @@ export default function Sidebar({ role }: SidebarProps) {
             <div>
               <h1 className="text-xl font-bold text-gray-800">ACTY</h1>
               <p className="text-xs text-green-600 font-medium">
-                {{ admin: 'ผู้ดูแลระบบ', employee: 'พนักงาน', student: 'นักศึกษา', executive: 'ผู้บริหาร' }[role]}
+                {{ admin: 'ผู้ดูแลระบบ', employee: 'เจ้าหน้าที่', student: 'นักศึกษา', executive: 'ผู้บริหาร' }[role]}
               </p>
             </div>
           </div>
