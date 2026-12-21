@@ -2,7 +2,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, Search, QrCode, Eye, Edit, Trash2, Calendar, Power, PowerOff, RefreshCw, FileText } from 'lucide-react';
+import { Plus, Search, QrCode, Eye, Edit, Trash2, Calendar, Power, PowerOff, RefreshCw, FileText, ShieldCheck } from 'lucide-react';
+import { radiusLabel } from '@/lib/geo';
 import { usePathname, useRouter } from 'next/navigation';
 import CreateActivityDialog, { type CreatedActivity } from '../../../components/activity/CreateActivityDialog';
 import type { ScanArea } from '../../../components/activity/ScanAreaPicker';
@@ -41,6 +42,8 @@ interface Activity {
     currentUses: number;
     maxUses: number;
     type: string;
+    radiusM: number | null;
+    rotateSec: number | null;
   }>;
   qrCodesUsed: number;
   qrCodesUnused: number;
@@ -48,6 +51,24 @@ interface Activity {
   qrCodesInactive: number;
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+// Which kind of QR the activity has: protected (radius + rotating), radius only (older codes), normal, or none yet
+function QrModeBadge({ qr }: { qr?: { radiusM: number | null; rotateSec: number | null } }) {
+  const [label, cls, title] = !qr
+    ? ['ยังไม่มี QR', 'bg-gray-100 text-gray-600', 'ยังไม่ได้สร้าง QR Code']
+    : qr.rotateSec
+      ? ['QR แบบป้องกัน', 'bg-amber-100 text-amber-800', `จำกัดรัศมี ${radiusLabel(qr.radiusM ?? 0)} · เปลี่ยนทุก ${qr.rotateSec} วินาที`]
+      : qr.radiusM
+        ? ['QR จำกัดรัศมี', 'bg-sky-100 text-sky-800', `จำกัดรัศมี ${radiusLabel(qr.radiusM)} · QR คงที่`]
+        : ['QR แบบปกติ', 'bg-green-100 text-green-800', 'สแกนได้ทุกที่ · QR คงที่'];
+  return (
+    <span title={title} className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 text-xs font-medium rounded-full ${cls}`}>
+      {qr?.rotateSec ? <ShieldCheck className="w-3 h-3" aria-hidden /> : <QrCode className="w-3 h-3" aria-hidden />}
+      {label}
+      {qr?.rotateSec ? <span className="font-normal">· {qr.rotateSec} วิ</span> : null}
+    </span>
+  );
 }
 
 const activityTypeLabels = {
@@ -539,6 +560,7 @@ export default function ActivitiesPage() {
                               สร้างโดย: {activity.createdBy.name}
                             </div>
                           )}
+                          <QrModeBadge qr={activity.qrCodes?.[0]} />
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">

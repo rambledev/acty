@@ -35,13 +35,17 @@ export async function GET(request: NextRequest) {
             maxUses: true,
             type: true,
             createdAt: true,
+            radiusM: true,
+            rotateSec: true,
           }
         } : {
           select: {
             isUsed: true,
             isActive: true,
             currentUses: true,
-            maxUses: true
+            maxUses: true,
+            radiusM: true,
+            rotateSec: true,
           }
         },
         _count: {
