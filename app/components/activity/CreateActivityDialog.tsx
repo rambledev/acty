@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
-import QrSettingsFields, { defaultQrSettings, qrSettingsBody, qrSettingsReady, type QrSettings } from './QrSettingsFields';
+import QrSettingsFields, { MaxUsesField, defaultQrSettings, qrSettingsBody, qrSettingsReady, type QrSettings } from './QrSettingsFields';
 
 export type CreatedActivity = { id: string; name: string; group: 'CENTRAL' | 'FACULTY' | 'FREE'; hours: number };
 
@@ -170,6 +170,8 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
             </div>
           </div>
 
+          <MaxUsesField value={qr} onChange={setQr} />
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               สถานที่
@@ -196,8 +198,8 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 
           <fieldset className="border-t border-gray-100 pt-4 space-y-3">
             <legend className="text-base font-semibold text-gray-900 pt-4">QR Code สำหรับสแกน</legend>
-            <p className="text-xs text-gray-500">ระบบสร้าง QR Code ให้พร้อมกับกิจกรรม แก้ไขภายหลังได้ที่ปุ่ม &quot;จัดการ QR&quot;</p>
-            <QrSettingsFields value={qr} onChange={setQr} />
+            <p className="text-xs text-gray-500">ระบบสร้าง QR Code ให้พร้อมกับกิจกรรม (จำนวนการสแกนสูงสุดตั้งไว้ด้านบน) แก้ไขภายหลังได้ที่ปุ่ม &quot;จัดการ QR&quot;</p>
+            <QrSettingsFields value={qr} onChange={setQr} hideMaxUses />
           </fieldset>
 
           <div className="flex justify-end gap-3 pt-4">

@@ -2,6 +2,7 @@
 'use client';
 
 import { postScan } from '@/lib/scan-client';
+import OpenInChrome, { LocationHelp } from '@/app/components/OpenInChrome';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, X, Loader2, QrCode, Clock, User } from 'lucide-react';
@@ -141,6 +142,8 @@ export default function ScanResultClient({ code, user }: Props) {
                 <h2 className="text-xl font-bold text-gray-800">ไม่สามารถบันทึกได้</h2>
                 <p className="text-red-500 text-sm mt-1">{result.message}</p>
               </div>
+              {/ตำแหน่ง|GPS|Location/.test(result.message) && <LocationHelp />}
+              <OpenInChrome />
               <button
                 onClick={() => router.push('/student/dashboard')}
                 className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold transition-all"

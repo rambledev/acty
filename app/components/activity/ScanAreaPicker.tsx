@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Loader2, MapPin, Info } from 'lucide-react';
 import { RADIUS_OPTIONS, radiusLabel, type Position } from '@/lib/geo';
 import { getPosition } from '@/lib/scan-client';
+import OpenInChrome, { LocationHelp } from '@/app/components/OpenInChrome';
 
 export const ROTATE_OPTIONS = [30, 60, 120] as const; // keep in step with lib/qr-token.ts (server-only)
 
@@ -113,7 +114,10 @@ export default function ScanAreaPicker({ value, onChange }: { value: ScanArea; o
               )}
             </>
           ) : (
-            <p className="text-red-700">{error || 'ยังไม่ได้ระบุตำแหน่ง'}</p>
+            <>
+              <p className="text-red-700">{error || 'ยังไม่ได้ระบุตำแหน่ง'}</p>
+              {error && <><LocationHelp /><OpenInChrome /></>}
+            </>
           )}
           <button type="button" onClick={() => locate(radiusM)} disabled={locating} className="text-green-700 hover:underline disabled:opacity-50">
             ใช้ตำแหน่งปัจจุบันอีกครั้ง

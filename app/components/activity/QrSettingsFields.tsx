@@ -45,15 +45,25 @@ export function qrSettingsBody(s: QrSettings) {
 
 const input = 'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent';
 
-export default function QrSettingsFields({ value, onChange }: { value: QrSettings; onChange: (v: QrSettings) => void }) {
+// Max scans input: placed near the top of "สร้างกิจกรรมใหม่", inside the settings block in "จัดการ QR"
+export function MaxUsesField({ value, onChange }: { value: QrSettings; onChange: (v: QrSettings) => void }) {
+  return (
+    <div>
+      <label htmlFor="qr-max-uses" className="block text-sm font-medium text-gray-700 mb-2">จำนวนการสแกนสูงสุด (คน) *</label>
+      <input id="qr-max-uses" type="number" min={1} max={100000} required value={value.maxUses || ''}
+        onChange={(e) => onChange({ ...value, maxUses: Number(e.target.value) })} className={input} placeholder="เช่น 500" />
+      <p className="text-xs text-gray-500 mt-1">เมื่อมีผู้สแกนครบจำนวนนี้ นักศึกษาจะสแกนเพิ่มไม่ได้</p>
+    </div>
+  );
+}
+
+export default function QrSettingsFields({ value, onChange, hideMaxUses = false }: {
+  value: QrSettings; onChange: (v: QrSettings) => void; hideMaxUses?: boolean;
+}) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div>
-          <label htmlFor="qr-max-uses" className="block text-sm font-medium text-gray-700 mb-1">จำนวนผู้สแกนสูงสุด (คน)</label>
-          <input id="qr-max-uses" type="number" min={1} max={100000} required value={value.maxUses || ''}
-            onChange={(e) => onChange({ ...value, maxUses: Number(e.target.value) })} className={input} />
-        </div>
+      {!hideMaxUses && <MaxUsesField value={value} onChange={onChange} />}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
           <label htmlFor="qr-exp-date" className="block text-sm font-medium text-gray-700 mb-1">หมดอายุวันที่</label>
           <input id="qr-exp-date" type="date" value={value.expiredDate}

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { Suspense } from 'react';
+import OpenInChrome from '@/app/components/OpenInChrome';
 
 const SHOW_STAFF_LOGIN = false;
 
@@ -122,6 +123,9 @@ function LoginForm() {
             <p className="text-emerald-100 text-sm mt-1">ระบบสะสมชั่วโมงกิจกรรม</p>
             <p className="text-emerald-200 text-xs mt-0.5">มหาวิทยาลัยราชภัฏมหาสารคาม</p>
           </div>
+
+          {/* Shown only outside Chrome: location and camera work best there */}
+          <div className="px-8 pt-6 empty:hidden"><OpenInChrome /></div>
 
           <div className="px-8 py-8 space-y-4">
 

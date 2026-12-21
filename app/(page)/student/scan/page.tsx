@@ -1,6 +1,7 @@
 'use client';
 
 import { postScan } from '@/lib/scan-client';
+import OpenInChrome, { LocationHelp } from '@/app/components/OpenInChrome';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { QrCode, Camera, Check, AlertCircle, X, User, Clock, Loader2 } from 'lucide-react';
 
@@ -321,6 +322,8 @@ export default function StudentScanPage() {
                       <p className="text-red-700 text-sm">{scanResult.message}</p>
                     </div>
                   </div>
+                  {/ตำแหน่ง|GPS|Location/.test(scanResult.message) && <div className="mt-3"><LocationHelp /></div>}
+                  <OpenInChrome className="mt-3" />
                 </div>
               )}
             </div>
