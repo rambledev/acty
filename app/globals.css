@@ -12,11 +12,21 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* The UI is light-only: a dark OS theme used to turn form text near-white on white fields */
+:root {
+  color-scheme: light;
+}
+
+input,
+select,
+textarea {
+  color: #111827; /* gray-900 */
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6b7280; /* gray-500 */
+  opacity: 1;
 }
 
 body {
