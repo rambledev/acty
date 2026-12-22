@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getStudentLookupScope } from '@/lib/auth';
 import { getRequiredHours, requiredHoursFor } from '@/lib/requirements';
-import { TEST_STD_CODES } from '@/lib/test-students';
 
 const NOT_FOUND = { error: 'ไม่พบข้อมูลนักศึกษา' };
 
@@ -27,9 +26,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         },
       },
     });
-    // Out-of-scope and test students look the same as missing ones
+    // Out-of-scope students look the same as missing ones
     const faculty = student?.faculty?.trim() || null;
-    if (!student || TEST_STD_CODES.includes(stdCode) || (scope.faculty && faculty !== scope.faculty)) {
+    if (!student || (scope.faculty && faculty !== scope.faculty)) {
       console.log('[ReportStudent][GET] END not found or out of scope', { stdCode, scope: scope.faculty });
       return NextResponse.json(NOT_FOUND, { status: 404 });
     }

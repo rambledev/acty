@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getStudentLookupScope } from '@/lib/auth';
+import { TEST_STD_CODES } from '@/lib/test-students';
 import { getRequiredHours } from '@/lib/requirements';
 import { passedSql, FACULTY, PROGRAM, whereSql, Filter } from '@/lib/report-sql';
 
@@ -20,6 +21,7 @@ export async function GET(request: NextRequest) {
   console.log('[StudentLookup][GET] START', { options: sp.get('options'), ...filter });
   const scope = await getStudentLookupScope();
   if (!scope) return NextResponse.json({ error: 'ไม่มีสิทธิ์เข้าถึง' }, { status: 403 });
+  filter.includeTest = TEST_STD_CODES.includes(filter.q?.trim() ?? ''); // demo student: found only by its exact code
   if (scope.faculty) filter.faculty = scope.faculty; // faculty executives only see their own faculty
 
   try {
