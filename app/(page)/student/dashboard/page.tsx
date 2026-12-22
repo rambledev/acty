@@ -1,7 +1,7 @@
 // app/student/dashboard/page.tsx (หรือ app/dashboard/page.tsx)
 'use client';
 
-import { QrCode, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { QrCode, CheckCircle, AlertCircle, Loader2, Download } from 'lucide-react';
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { StudentDashboardData } from '@/lib/types';
@@ -152,6 +152,16 @@ function DashboardContent() {
                 </p>
               </div>
             </div>
+            {progress >= 100 && (
+              <a
+                href="/api/students/certificate"
+                target="_blank"
+                rel="noopener"
+                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700"
+              >
+                <Download className="w-5 h-5" /> ดาวน์โหลดเกียรติบัตร
+              </a>
+            )}
             <div
               className="mt-4 bg-gray-100 rounded-full h-4 overflow-hidden"
               role="progressbar"
