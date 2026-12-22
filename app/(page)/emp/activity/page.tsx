@@ -464,7 +464,7 @@ export default function ActivitiesPage() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     QR Code
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="sticky right-0 bg-gray-50 px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     การดำเนินการ
                   </th>
                 </tr>
@@ -553,7 +553,7 @@ export default function ActivitiesPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <td className="sticky right-0 bg-white shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.2)] px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center gap-2">
                           {userCanEdit ? (
                             <>
