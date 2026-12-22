@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { Loader2, ArrowLeft } from 'lucide-react';
+import QrSettingsFields, { QrSettings, defaultQrSettings, qrSettingsFrom, qrSettingsReady, qrSettingsBody } from '@/app/components/activity/QrSettingsFields';
 
 interface ActivityForm {
   name: string;
@@ -14,6 +15,7 @@ interface ActivityForm {
   location: string | null;
   organizer: string | null;
   status: 'ACTIVE' | 'INACTIVE' | 'CANCELLED';
+  _count?: { activityHistories: number };
 }
 
 const toDateInput = (d: string | null) => (d ? d.slice(0, 10) : '');
@@ -27,6 +29,8 @@ export default function EditActivityPage() {
   const [activity, setActivity] = useState<ActivityForm | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [qr, setQr] = useState<QrSettings>(defaultQrSettings());
+  const [scanMode, setScanMode] = useState<'keep' | 'cancel'>('keep');
 
   useEffect(() => {
     console.log('[EditActivityPage][load] START', { id });
@@ -41,6 +45,9 @@ export default function EditActivityPage() {
         }
         if (!res.ok) throw new Error('ไม่พบข้อมูลกิจกรรม');
         setActivity(data);
+        // Current QR settings fill the form (an activity without a QR starts from the defaults)
+        const qrRes = await fetch(`/api/activities/${id}/qrcode`);
+        if (qrRes.ok) setQr(qrSettingsFrom((await qrRes.json()).qrCode));
         console.log('[EditActivityPage][load] END', { id });
       })
       .catch((err) => {
@@ -62,7 +69,14 @@ export default function EditActivityPage() {
       location: f.get('location'),
       organizer: f.get('organizer'),
       status: f.get('status'),
+      qr: qrSettingsBody(qr),
+      scanMode,
     };
+    if (!qrSettingsReady(qr)) {
+      setError('กรุณาตรวจสอบการตั้งค่า QR Code (จำนวนการสแกน หรือตำแหน่งและรัศมี)');
+      return;
+    }
+    if (scanMode === 'cancel' && (activity?._count?.activityHistories ?? 0) > 0 && !confirm('ยืนยันการยกเลิกการสแกนก่อนหน้านี้ทั้งหมด? ชั่วโมงที่นักศึกษาได้รับจากกิจกรรมนี้จะถูกหักออก และย้อนกลับไม่ได้')) return;
     console.log('[EditActivityPage][submit] START', { id, body });
     setSaving(true);
     setError('');
@@ -154,6 +168,30 @@ export default function EditActivityPage() {
           <span className="text-sm font-medium text-gray-700">รายละเอียด</span>
           <textarea name="description" rows={4} defaultValue={activity.description ?? ''} className={field} />
         </label>
+
+        <fieldset className="border border-gray-200 rounded-lg p-4 space-y-3">
+          <legend className="px-2 text-sm font-semibold text-gray-800">QR Code สำหรับสแกน</legend>
+          <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            เมื่อบันทึก ระบบจะสร้าง QR Code ใหม่ให้อัตโนมัติ QR Code เดิมที่แจกหรือพิมพ์ไว้จะใช้สแกนไม่ได้อีก
+          </p>
+          <QrSettingsFields value={qr} onChange={setQr} />
+          {(activity._count?.activityHistories ?? 0) > 0 && (
+            <div className="space-y-2" role="radiogroup" aria-label="การสแกนก่อนหน้านี้">
+              <p className="text-sm font-medium text-gray-800">
+                มีผู้สแกนกิจกรรมนี้แล้ว {activity._count!.activityHistories.toLocaleString('th-TH')} คน — การสแกนก่อนการแก้ไขนี้ให้ดำเนินการอย่างไร
+              </p>
+              {([
+                ['keep', 'ไม่ต้องยกเลิกการสแกนก่อนหน้านี้', 'ผู้ที่สแกนแล้วยังได้ชั่วโมงเหมือนเดิม และสแกนซ้ำไม่ได้'],
+                ['cancel', 'ยกเลิกการสแกนก่อนหน้านี้', 'ลบรายชื่อผู้สแกนเดิมและหักชั่วโมงที่ได้จากกิจกรรมนี้ออก ให้สแกนใหม่ด้วย QR Code ใหม่ (ย้อนกลับไม่ได้)'],
+              ] as const).map(([value, label, hint]) => (
+                <label key={value} className={`flex gap-3 items-start border rounded-lg p-3 cursor-pointer ${scanMode === value ? (value === 'cancel' ? 'border-red-400 bg-red-50' : 'border-green-500 bg-green-50') : 'border-gray-200'}`}>
+                  <input type="radio" name="scanMode" value={value} checked={scanMode === value} onChange={() => setScanMode(value)} className="mt-1" />
+                  <span className="text-sm text-gray-800"><b>{label}</b><span className="block text-xs text-gray-600">{hint}</span></span>
+                </label>
+              ))}
+            </div>
+          )}
+        </fieldset>
 
         <div className="flex justify-end gap-3">
           <button type="button" onClick={() => router.push(backHref)} className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200">

@@ -4,6 +4,8 @@
 // ===================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
+import { randomBytes } from 'crypto';
+import { parseQrSettings } from '@/lib/qr-settings';
 import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
 
@@ -38,6 +40,16 @@ async function checkPermission(request: NextRequest, activityId: number) {
   }
 
   return { activity, sessionData };
+}
+
+// Statements that take back the hours an activity gave (students' totals are stored, not derived)
+function rollbackHours(activityId: number, group: 'CENTRAL' | 'FACULTY' | 'FREE') {
+  const column = Prisma.raw(`"${{ CENTRAL: 'centralHours', FACULTY: 'facultyHours', FREE: 'freeHours' }[group]}"`);
+  const given = Prisma.sql`SELECT "studentId", sum("hoursEarned")::int AS h FROM activity_histories WHERE "activityId" = ${activityId} GROUP BY 1`;
+  return [
+    prisma.$executeRaw`UPDATE tb_student s SET ${column} = GREATEST(0, s.${column} - x.h) FROM (${given}) x WHERE s.id = x."studentId"`,
+    prisma.$executeRaw`UPDATE users u SET ${column} = GREATEST(0, u.${column} - x.h) FROM (${given}) x JOIN tb_student s ON s.id = x."studentId" WHERE u."stdCode" = s.std_code`,
+  ];
 }
 
 // GET - ดึงข้อมูลกิจกรรมเดี่ยว
@@ -121,13 +133,28 @@ export async function PUT(
       );
     }
 
+    // With `qr` the QR code is regenerated; scanMode says what happens to earlier scans
+    const regenerate = body.qr !== undefined;
+    const qr = regenerate ? parseQrSettings(body.qr) : null;
+    if (qr && 'error' in qr) return NextResponse.json({ error: qr.error }, { status: 400 });
+    const cancelScans = regenerate && body.scanMode === 'cancel';
+    if (regenerate && !['cancel', 'keep'].includes(body.scanMode)) {
+      return NextResponse.json({ error: 'กรุณาเลือกว่าจะดำเนินการกับการสแกนก่อนหน้านี้อย่างไร' }, { status: 400 });
+    }
+
     // Hours already granted live in the students' totals, so a scanned activity keeps its group
+    // (unless the earlier scans are cancelled)
     const newGroup = group || 'CENTRAL';
-    if (newGroup !== permission.activity.group && (await prisma.activityHistory.count({ where: { activityId } })) > 0) {
+    if (!cancelScans && newGroup !== permission.activity.group && (await prisma.activityHistory.count({ where: { activityId } })) > 0) {
       return NextResponse.json({ error: 'กิจกรรมนี้มีผู้สแกนแล้ว ไม่สามารถเปลี่ยนประเภทกิจกรรมได้' }, { status: 400 });
     }
 
-    const updated = await prisma.activity.update({
+    const existingQr = regenerate ? await prisma.qRCode.findFirst({ where: { activityId }, orderBy: { id: 'asc' } }) : null;
+    const qrData = qr && 'data' in qr
+      ? { ...qr.data, code: randomBytes(16).toString('hex'), type: 'MULTI_USE' as const, currentUses: cancelScans ? 0 : existingQr?.currentUses ?? 0 }
+      : null;
+
+    const updateActivity = prisma.activity.update({
       where: { id: activityId },
       data: {
         name: name.trim(),
@@ -146,6 +173,15 @@ export async function PUT(
         },
       },
     });
+
+    // One transaction: cancel earlier scans (with their hours), save the activity, replace the QR code
+    const rollback = cancelScans ? [...rollbackHours(activityId, permission.activity.group), prisma.activityHistory.deleteMany({ where: { activityId } })] : [];
+    const qrOps = qrData
+      ? [existingQr ? prisma.qRCode.update({ where: { id: existingQr.id }, data: qrData }) : prisma.qRCode.create({ data: { ...qrData, activityId } })]
+      : [];
+    const results = await prisma.$transaction([...rollback, updateActivity, ...qrOps]);
+    const updated = results[rollback.length] as Awaited<typeof updateActivity>;
+    console.log('[Activity][PUT] END', { activityId, regenerate, cancelScans });
 
     return NextResponse.json({
       success: true,
@@ -225,12 +261,8 @@ export async function DELETE(
     }
 
     // Take back the hours this activity gave (students' totals are stored, not derived), then delete it
-    const col = { CENTRAL: 'centralHours', FACULTY: 'facultyHours', FREE: 'freeHours' }[permission.activity.group];
-    const column = Prisma.raw(`"${col}"`);
-    const given = Prisma.sql`SELECT "studentId", sum("hoursEarned")::int AS h FROM activity_histories WHERE "activityId" = ${activityId} GROUP BY 1`;
     await prisma.$transaction([
-      prisma.$executeRaw`UPDATE tb_student s SET ${column} = GREATEST(0, s.${column} - x.h) FROM (${given}) x WHERE s.id = x."studentId"`,
-      prisma.$executeRaw`UPDATE users u SET ${column} = GREATEST(0, u.${column} - x.h) FROM (${given}) x JOIN tb_student s ON s.id = x."studentId" WHERE u."stdCode" = s.std_code`,
+      ...rollbackHours(activityId, permission.activity.group),
       prisma.activity.delete({ where: { id: activityId } }),
     ]);
     console.log('[Activity][DELETE] END', { activityId, group: permission.activity.group });
