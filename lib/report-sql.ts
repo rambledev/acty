@@ -17,7 +17,7 @@ export const TOTAL = Prisma.sql`("centralHours" + "facultyHours" + "freeHours")`
 export type Filter = { faculty: string | null; program: string | null; status?: string | null; q?: string | null; includeTest?: boolean };
 
 export function whereSql({ faculty, program, status, q, includeTest }: Filter, PASSED: Prisma.Sql) {
-  // never report test students (the lookup page may find one by its exact code, includeTest)
+  // never report test students (the student lookup page passes includeTest)
   const c: Prisma.Sql[] = includeTest ? [Prisma.sql`true`] : [Prisma.sql`std_code <> ALL(${TEST_STD_CODES})`];
   if (faculty) c.push(Prisma.sql`${FACULTY} = ${faculty}`);
   if (program) c.push(Prisma.sql`${PROGRAM} = ${program}`);
