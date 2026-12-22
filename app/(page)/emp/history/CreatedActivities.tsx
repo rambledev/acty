@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Search, QrCode, Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Search, QrCode, Users, Pencil, Trash2 } from 'lucide-react';
 import ParticipantsDialog from '@/app/components/activity/ParticipantsDialog';
 import ActivityDetailDialog from '@/app/components/activity/ActivityDetailDialog';
 
@@ -15,8 +16,31 @@ export default function CreatedActivities({ items }: { items: Item[] }) {
   const [query, setQuery] = useState('');
   const [viewing, setViewing] = useState<Item | null>(null);
   const [detailOf, setDetailOf] = useState<Item | null>(null);
+  const [deleted, setDeleted] = useState<string[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const router = useRouter();
   const q = query.trim().toLowerCase();
-  const shown = q ? items.filter((a) => a.name.toLowerCase().includes(q)) : items;
+  const visible = items.filter((a) => !deleted.includes(a.id));
+  const shown = q ? visible.filter((a) => a.name.toLowerCase().includes(q)) : visible;
+
+  // Own activities only (the list is filtered by creator); the API enforces the same rule
+  async function handleDelete(a: Item) {
+    const warn = a.participants > 0 ? `กิจกรรมนี้มีผู้สแกนแล้ว ${a.participants} คน การลบจะหักชั่วโมงที่นักศึกษาได้รับจากกิจกรรมนี้ออกด้วย\n` : '';
+    if (!confirm(`${warn}ต้องการลบกิจกรรม "${a.name}" ใช่หรือไม่? การลบไม่สามารถย้อนกลับได้`)) return;
+    console.log('[CreatedActivities][handleDelete] START', { id: a.id });
+    setBusyId(a.id);
+    try {
+      const res = await fetch(`/api/activities/${a.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'ลบไม่สำเร็จ');
+      setDeleted((d) => [...d, a.id]);
+      router.refresh();
+      console.log('[CreatedActivities][handleDelete] END', { id: a.id });
+    } catch (err) {
+      console.error('[CreatedActivities][handleDelete] ERROR', { error: err, id: a.id });
+      alert(err instanceof Error ? err.message : 'ไม่สามารถลบได้ กรุณาลองใหม่อีกครั้ง');
+    } finally { setBusyId(null); }
+  }
 
   return (
     <div className="p-4 md:p-6">
@@ -24,7 +48,7 @@ export default function CreatedActivities({ items }: { items: Item[] }) {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
           <div>
             <h2 className="text-2xl font-bold text-gray-800">ประวัติการสร้างกิจกรรม</h2>
-            <p className="text-sm text-gray-600 mt-1">{items.length.toLocaleString('th-TH')} กิจกรรม</p>
+            <p className="text-sm text-gray-600 mt-1">{visible.length.toLocaleString('th-TH')} กิจกรรม</p>
           </div>
           <div className="relative w-full sm:w-auto">
             <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -77,6 +101,12 @@ export default function CreatedActivities({ items }: { items: Item[] }) {
                         <Link href="/emp/activity" className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" title="จัดการ QR Code" aria-label={`จัดการ QR Code ${a.name}`}>
                           <QrCode className="w-4 h-4" />
                         </Link>
+                        <Link href={`/emp/activity/${a.id}/edit`} className="p-2 text-blue-700 hover:bg-blue-50 rounded-lg" title="แก้ไขกิจกรรม" aria-label={`แก้ไขกิจกรรม ${a.name}`}>
+                          <Pencil className="w-4 h-4" />
+                        </Link>
+                        <button onClick={() => handleDelete(a)} disabled={busyId === a.id} className="p-2 text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50" title="ลบกิจกรรม" aria-label={`ลบกิจกรรม ${a.name}`}>
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </td>
                   </tr>
