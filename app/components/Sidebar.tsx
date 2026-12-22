@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, History, LayoutDashboard, Menu, X, ScanQrCode, Users, BarChart3, BookOpen } from 'lucide-react';
+import { Plus, History, LayoutDashboard, Menu, X, ScanQrCode, Users, BarChart3, BookOpen, UserSearch } from 'lucide-react';
 import { useState } from 'react';
 import LogoutButton from './LogoutButton';
 
@@ -18,6 +18,7 @@ export default function Sidebar({ role }: SidebarProps) {
   const employeeMenuItems = [
     { icon: Plus, label: 'กิจกรรม', href: '/emp/activity' },
     { icon: History, label: 'ประวัติการสร้าง', href: '/emp/history' },
+    { icon: UserSearch, label: 'ตรวจสอบข้อมูลนักศึกษา', href: '/emp/students' },
   ];
 
   const studentMenuItems = [
@@ -35,6 +36,7 @@ export default function Sidebar({ role }: SidebarProps) {
 
   const executiveMenuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', href: '/exec/dashboard' },
+    { icon: UserSearch, label: 'ตรวจสอบข้อมูลนักศึกษา', href: '/exec/students' },
   ];
 
   const base = { admin: '/admin', employee: '/emp', student: '/student', executive: '/exec' }[role];

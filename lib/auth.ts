@@ -53,3 +53,13 @@ export async function getReportScope(): Promise<{ session: SessionData; faculty:
   const faculty = session.user.role === 'EXECUTIVE' ? session.user.faculty?.trim().replace(/^คณะ/, '') : '';
   return { session, faculty: faculty || null };
 }
+
+// Student lookup (search + detail): staff, executives and admins.
+// A faculty executive is limited to their own faculty; fails closed like getReportScope.
+export async function getStudentLookupScope(): Promise<{ session: SessionData; faculty: string | null } | null> {
+  const session = await getSession();
+  const role = session?.user.role;
+  if (!session || (role !== 'ADMIN' && role !== 'EXECUTIVE' && role !== 'EMPLOYEE')) return null;
+  const faculty = role === 'EXECUTIVE' ? session.user.faculty?.trim().replace(/^คณะ/, '') : '';
+  return { session, faculty: faculty || null };
+}

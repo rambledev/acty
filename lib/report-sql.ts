@@ -14,12 +14,16 @@ export const FACULTY = Prisma.sql`coalesce(nullif(faculty, ''), ${NO_FACULTY})`;
 export const PROGRAM = Prisma.sql`coalesce(nullif(program, ''), ${NO_PROGRAM})`;
 export const TOTAL = Prisma.sql`("centralHours" + "facultyHours" + "freeHours")`;
 
-export type Filter = { faculty: string | null; program: string | null; status?: string | null };
+export type Filter = { faculty: string | null; program: string | null; status?: string | null; q?: string | null };
 
-export function whereSql({ faculty, program, status }: Filter, PASSED: Prisma.Sql) {
+export function whereSql({ faculty, program, status, q }: Filter, PASSED: Prisma.Sql) {
   const c: Prisma.Sql[] = [Prisma.sql`std_code <> ALL(${TEST_STD_CODES})`]; // never report test students
   if (faculty) c.push(Prisma.sql`${FACULTY} = ${faculty}`);
   if (program) c.push(Prisma.sql`${PROGRAM} = ${program}`);
+  // every word of the search must appear in the student code or the name
+  for (const w of (q ?? '').trim().split(/\s+/).filter(Boolean)) {
+    c.push(Prisma.sql`(std_code || ' ' || name) ILIKE ${'%' + w.replace(/[\\%_]/g, '\\$&') + '%'}`);
+  }
   if (status === 'passed') c.push(PASSED);
   if (status === 'failed') c.push(Prisma.sql`NOT ${PASSED}`);
   return Prisma.sql`WHERE ${Prisma.join(c, ' AND ')}`;

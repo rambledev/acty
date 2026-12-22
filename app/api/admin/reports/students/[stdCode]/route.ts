@@ -1,8 +1,8 @@
 // app/api/admin/reports/students/[stdCode]/route.ts
-// One student's hours and full activity history, for admin and executive drill-down
+// One student's hours and full activity history, for admin, executive and staff drill-down
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getReportScope } from '@/lib/auth';
+import { getStudentLookupScope } from '@/lib/auth';
 import { getRequiredHours, requiredHoursFor } from '@/lib/requirements';
 import { TEST_STD_CODES } from '@/lib/test-students';
 
@@ -11,7 +11,7 @@ const NOT_FOUND = { error: 'ไม่พบข้อมูลนักศึก�
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ stdCode: string }> }) {
   const { stdCode } = await params;
   console.log('[ReportStudent][GET] START', { stdCode });
-  const scope = await getReportScope();
+  const scope = await getStudentLookupScope();
   if (!scope) return NextResponse.json({ error: 'ไม่มีสิทธิ์เข้าถึง' }, { status: 403 });
 
   try {
