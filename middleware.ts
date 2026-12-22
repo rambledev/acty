@@ -170,6 +170,7 @@ if (pathname === '/login' || pathname === '/') {
         EMPLOYEE: '/emp/dashboard',
         STUDENT:  '/student/dashboard',
         EXECUTIVE: '/exec/dashboard',
+        PENDING:  '/pending',
       };
       const redirectPath = roleRedirects[sessionData.user.role as keyof typeof roleRedirects] || '/login';
       

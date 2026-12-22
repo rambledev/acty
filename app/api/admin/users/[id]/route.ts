@@ -15,7 +15,7 @@ async function findUser(id: number) {
     : null;
 }
 
-// PATCH - edit details, or { resetPassword: true } to issue a new password (returned once)
+// PATCH - edit details, { approve: true|false } for a pending user, or { resetPassword: true } to issue a new password (returned once)
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   const body = await request.json().catch(() => ({}));
@@ -26,6 +26,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const existing = await findUser(id);
     if (!existing) return NextResponse.json(NOT_FOUND, { status: 404 });
+
+    // Approve (grant the requested role) or reject (they choose again) a new user
+    if (body.approve !== undefined) {
+      if (existing.approved) return NextResponse.json({ error: 'ผู้ใช้นี้ได้รับการอนุมัติแล้ว' }, { status: 400 });
+      if (body.approve && !existing.requestedRole) return NextResponse.json({ error: 'ผู้ใช้ยังไม่ได้เลือกบทบาท' }, { status: 400 });
+      const user = await prisma.user.update({
+        where: { id },
+        data: body.approve ? { approved: true, role: existing.requestedRole!, requestedRole: null } : { requestedRole: null },
+        select: staffSelect,
+      });
+      console.log('[AdminUser][PATCH] END approve', { id, approve: !!body.approve });
+      return NextResponse.json({ user });
+    }
 
     if (body.resetPassword) {
       // Only username accounts have a password; the rest log in with Google

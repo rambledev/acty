@@ -15,6 +15,8 @@ interface Staff {
   program: string | null;
   department: string | null;
   role: Role;
+  approved: boolean;
+  requestedRole: Role | null;
   lastLoginAt: string | null;
   _count: { activities: number };
 }
@@ -74,7 +76,7 @@ export default function AdminUsersPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (users ?? []).filter((u) =>
-      (roleFilter === 'ALL' || u.role === roleFilter) &&
+      u.approved && (roleFilter === 'ALL' || u.role === roleFilter) &&
       (!q || [u.empCode, u.stdCode, u.name, u.email, u.faculty, u.department].some((v) => v?.toLowerCase().includes(q))),
     );
   }, [users, search, roleFilter]);
@@ -120,6 +122,15 @@ export default function AdminUsersPage() {
       setDialog({ kind: 'password', user, password: data.password });
     });
 
+  const handleApprove = (user: Staff, approve: boolean) =>
+    run(async () => {
+      if (approve && !confirm(`อนุมัติให้ ${user.name} เป็น${ROLE_LABEL[user.requestedRole!]}?`)) return;
+      await api(`/api/admin/users/${user.id}`, { method: 'PATCH', body: JSON.stringify({ approve }) });
+      load();
+    });
+
+  const pending = (users ?? []).filter((u) => !u.approved);
+
   const handleDelete = (user: Staff) =>
     run(async () => {
       await api(`/api/admin/users/${user.id}`, { method: 'DELETE' });
@@ -144,6 +155,27 @@ export default function AdminUsersPage() {
 
       {error && !dialog && <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">{error}</div>}
 
+      {pending.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
+          <h2 className="font-semibold text-amber-900">รออนุมัติการใช้งาน ({pending.length})</h2>
+          {pending.map((u) => (
+            <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-lg border border-amber-100 px-3 py-2 text-sm text-gray-800">
+              <div>
+                <b>{u.name}</b> <span className="text-gray-600">{u.email}</span>
+                <div className="text-xs text-gray-600">
+                  {u.requestedRole ? <>ขอบทบาท: <b>{ROLE_LABEL[u.requestedRole]}</b>{u.requestedRole === 'EXECUTIVE' && ' (หลังอนุมัติ ระบุคณะได้ที่ปุ่มแก้ไข — เว้นว่าง = ระดับมหาวิทยาลัย)'}</> : 'ยังไม่ได้เลือกบทบาท'}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button disabled={busy || !u.requestedRole} onClick={() => handleApprove(u, true)} className="px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-40">อนุมัติ</button>
+                <button disabled={busy || !u.requestedRole} onClick={() => handleApprove(u, false)} className="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-40">ไม่อนุมัติ</button>
+                <button disabled={busy} onClick={() => setDialog({ kind: 'delete', user: u })} className="px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 disabled:opacity-40">ลบ</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2" role="group" aria-label="กรองตามบทบาท">
         {(['ALL', ...ROLES] as const).map((r) => (
           <button
@@ -153,7 +185,7 @@ export default function AdminUsersPage() {
             className={`px-3 py-1.5 rounded-lg text-sm border ${roleFilter === r ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
           >
             {r === 'ALL' ? 'ทั้งหมด' : ROLE_LABEL[r]}
-            {users && <span className="ml-1 opacity-75">({users.filter((u) => r === 'ALL' || u.role === r).length})</span>}
+            {users && <span className="ml-1 opacity-75">({users.filter((u) => u.approved && (r === 'ALL' || u.role === r)).length})</span>}
           </button>
         ))}
       </div>

@@ -13,6 +13,8 @@ model User {
   name         String
   role         UserRole   @default(STUDENT)
   googleId     String?    @unique
+  approved     Boolean    @default(true) // false = new Google login waiting for an admin to approve a role
+  requestedRole UserRole? // role the new user asked for (only while approved = false)
   picture      String?
   title        String?
   faculty      String?

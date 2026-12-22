@@ -3,7 +3,8 @@ import { SignJWT, jwtVerify } from 'jose';
 const secretKey = process.env.SESSION_SECRET || 'your-super-secret-session-key-change-this';
 const encodedKey = new TextEncoder().encode(secretKey);
 
-export type UserRole = 'ADMIN' | 'EMPLOYEE' | 'STUDENT' | 'EXECUTIVE';
+// PENDING = signed in but no role yet (waiting for admin approval); middleware lets it into no area
+export type UserRole = 'ADMIN' | 'EMPLOYEE' | 'STUDENT' | 'EXECUTIVE' | 'PENDING';
 
 export interface SessionData {
   user: {

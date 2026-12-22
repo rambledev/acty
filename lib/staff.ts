@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 // Fields returned by the admin user APIs (never the password hash)
 export const staffSelect = {
   id: true, empCode: true, stdCode: true, email: true, title: true, name: true, faculty: true,
-  program: true, department: true, role: true, lastLoginAt: true, createdAt: true,
+  program: true, department: true, role: true, approved: true, requestedRole: true, lastLoginAt: true, createdAt: true,
   _count: { select: { activities: true } },
 } as const;
 

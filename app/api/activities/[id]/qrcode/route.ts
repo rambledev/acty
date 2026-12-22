@@ -2,7 +2,7 @@
 // GET: the activity's QR (staff only). PATCH: change its settings (creator or ADMIN); the code itself stays.
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession } from '@/lib/auth';
+import { getSession, canSeeQr } from '@/lib/auth';
 import { currentToken } from '@/lib/qr-token';
 import { parseQrSettings } from '@/lib/qr-settings';
 
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   try {
     // Students must never get the code: they could forward it to friends who did not attend
     const session = await getSession();
-    if (!session || session.user.role === 'STUDENT') {
+    if (!session || !canSeeQr(session.user.role)) {
       return NextResponse.json({ error: 'ไม่มีสิทธิ์ดู QR Code' }, { status: 403 });
     }
     const { id } = await params;

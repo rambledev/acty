@@ -2,7 +2,7 @@
 // GET -> Google redirects here with ?code&state; exchange the code, find or create the user, start the session
 import { NextRequest, NextResponse } from 'next/server';
 import { GOOGLE_DOMAIN, STATE_COOKIE, redirectUri, loginErrorUrl, findOrCreateGoogleUser } from '@/lib/google-oauth';
-import { startSession, homeFor, safeRedirect } from '@/lib/login';
+import { startSession, homeFor, sessionRole, safeRedirect } from '@/lib/login';
 
 interface IdToken {
   iss: string; aud: string; exp: number; sub: string;
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
     const user = await findOrCreateGoogleUser(email, claims);
     if (!user) return fail('not_registered', { email });
 
-    const target = (user.role === 'STUDENT' && safeRedirect(saved.redirect)) || homeFor(user.role);
+    const target = (user.approved && user.role === 'STUDENT' && safeRedirect(saved.redirect)) || homeFor(sessionRole(user));
     const res = await startSession(user, NextResponse.redirect(new URL(target, loginErrorUrl(request, '').origin)));
     res.cookies.delete(STATE_COOKIE);
     console.log('[GoogleCallback][GET] END', { userId: user.id, role: user.role, target });

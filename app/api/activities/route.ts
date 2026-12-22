@@ -1,7 +1,7 @@
 // app/api/activities/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession } from '@/lib/auth';
+import { getSession, canSeeQr } from '@/lib/auth';
 import { realHistory } from '@/lib/test-students';
 import { parseQrSettings } from '@/lib/qr-settings';
 import { randomBytes } from 'crypto';
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     // Students never get QR codes (see /api/activities/[id]/qrcode)
-    const includeQRCodes = searchParams.get('includeQRCodes') === 'true' && (await getSession())?.user.role !== 'STUDENT';
+    const includeQRCodes = searchParams.get('includeQRCodes') === 'true' && canSeeQr((await getSession())?.user.role);
 
     const activities = await prisma.activity.findMany({
       include: {

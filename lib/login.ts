@@ -6,13 +6,16 @@ import { encrypt } from '@/lib/session';
 
 const MAX_AGE = 7 * 24 * 60 * 60;
 
-const HOME: Record<User['role'], string> = {
+const HOME: Record<User['role'] | 'PENDING', string> = {
+  PENDING: '/pending',
   ADMIN: '/admin/dashboard',
   EMPLOYEE: '/emp/dashboard',
   STUDENT: '/student/dashboard',
   EXECUTIVE: '/exec/dashboard',
 };
-export const homeFor = (role: User['role']) => HOME[role];
+export const homeFor = (role: User['role'] | 'PENDING') => HOME[role];
+// Role the session carries: an unapproved user has none
+export const sessionRole = (user: Pick<User, 'role' | 'approved'>) => (user.approved ? user.role : 'PENDING' as const);
 
 // Only same-site relative paths, never "//host" or absolute URLs
 export const safeRedirect = (path: string | null | undefined) =>
@@ -33,7 +36,7 @@ export async function startSession(user: User, res: NextResponse) {
       program: user.program,
       department: user.department,
       email: user.email,
-      role: user.role,
+      role: sessionRole(user),
     },
     expires: new Date(Date.now() + MAX_AGE * 1000),
     createdAt: new Date(),

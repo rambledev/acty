@@ -14,7 +14,7 @@ export const loginErrorUrl = (request: NextRequest, code: string) =>
   new URL(`/login?error=${code}`, process.env.NODE_ENV === 'production' ? process.env.NEXT_PUBLIC_APP_URL : request.nextUrl.origin);
 
 // Staff/admin/known student: by email. New student: email local part = student code in tb_student.
-// Returns null when the account is not in the system.
+// Any other email becomes a pending user (approved = false) that must pick a role and wait for an admin.
 export async function findOrCreateGoogleUser(
   email: string,
   claims: { sub: string; name?: string; picture?: string },
@@ -25,8 +25,12 @@ export async function findOrCreateGoogleUser(
     const stdCode = email.split('@')[0];
     const student = await prisma.student.findUnique({ where: { stdCode } });
     if (!student) {
-      console.log('[GoogleOAuth][findOrCreateGoogleUser] END not registered', { email });
-      return null;
+      // Unknown email: no role until an admin approves the one they ask for on /pending
+      const pending = await prisma.user.create({
+        data: { email, role: 'STUDENT', approved: false, name: claims.name || email.split('@')[0], googleId: claims.sub, picture: claims.picture },
+      });
+      console.log('[GoogleOAuth][findOrCreateGoogleUser] END created pending user', { userId: pending.id });
+      return pending;
     }
     user = await prisma.user.create({
       data: {

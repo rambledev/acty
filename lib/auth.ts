@@ -63,3 +63,6 @@ export async function getStudentLookupScope(): Promise<{ session: SessionData; f
   const faculty = role === 'EXECUTIVE' ? session.user.faculty?.trim().replace(/^คณะ/, '') : '';
   return { session, faculty: faculty || null };
 }
+
+// Roles that may see QR codes. Students (forwarding risk) and PENDING users (no role yet) never do.
+export const canSeeQr = (role?: string) => role === 'ADMIN' || role === 'EMPLOYEE' || role === 'EXECUTIVE';
