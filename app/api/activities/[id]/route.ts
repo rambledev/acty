@@ -3,6 +3,7 @@
 // API สำหรับจัดการกิจกรรมเดี่ยว
 // ===================================================
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
 
@@ -120,6 +121,12 @@ export async function PUT(
       );
     }
 
+    // Hours already granted live in the students' totals, so a scanned activity keeps its group
+    const newGroup = group || 'CENTRAL';
+    if (newGroup !== permission.activity.group && (await prisma.activityHistory.count({ where: { activityId } })) > 0) {
+      return NextResponse.json({ error: 'กิจกรรมนี้มีผู้สแกนแล้ว ไม่สามารถเปลี่ยนประเภทกิจกรรมได้' }, { status: 400 });
+    }
+
     const updated = await prisma.activity.update({
       where: { id: activityId },
       data: {
@@ -217,9 +224,16 @@ export async function DELETE(
       );
     }
 
-    await prisma.activity.delete({
-      where: { id: activityId },
-    });
+    // Take back the hours this activity gave (students' totals are stored, not derived), then delete it
+    const col = { CENTRAL: 'centralHours', FACULTY: 'facultyHours', FREE: 'freeHours' }[permission.activity.group];
+    const column = Prisma.raw(`"${col}"`);
+    const given = Prisma.sql`SELECT "studentId", sum("hoursEarned")::int AS h FROM activity_histories WHERE "activityId" = ${activityId} GROUP BY 1`;
+    await prisma.$transaction([
+      prisma.$executeRaw`UPDATE tb_student s SET ${column} = GREATEST(0, s.${column} - x.h) FROM (${given}) x WHERE s.id = x."studentId"`,
+      prisma.$executeRaw`UPDATE users u SET ${column} = GREATEST(0, u.${column} - x.h) FROM (${given}) x JOIN tb_student s ON s.id = x."studentId" WHERE u."stdCode" = s.std_code`,
+      prisma.activity.delete({ where: { id: activityId } }),
+    ]);
+    console.log('[Activity][DELETE] END', { activityId, group: permission.activity.group });
 
     return NextResponse.json({
       success: true,

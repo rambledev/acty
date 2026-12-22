@@ -276,11 +276,6 @@ export default function ActivitiesPage() {
     setDeleteConfirm(null);
   };
 
-  // ตรวจสอบว่ากิจกรรมสามารถลบได้หรือไม่
-  const canDelete = (activity: Activity) => {
-    return !activity._count || activity._count.activityHistories === 0;
-  };
-
   // ดาวน์โหลดรายงาน PDF
   const handleDownloadReport = async () => {
     try {
@@ -608,19 +603,12 @@ export default function ActivitiesPage() {
                               ) : (
                                 <button
                                   onClick={() => {
-                                    if (!canDelete(activity)) {
-                                      alert('ไม่สามารถลบกิจกรรมที่มีผู้เข้าร่วมแล้วได้');
-                                      return;
-                                    }
+                                    const scanned = activity._count?.activityHistories ?? 0;
+                                    if (scanned > 0 && !confirm(`กิจกรรมนี้มีผู้สแกนแล้ว ${scanned} คน การลบจะหักชั่วโมงที่นักศึกษาได้รับจากกิจกรรมนี้ออกด้วย ต้องการดำเนินการต่อหรือไม่?`)) return;
                                     setDeleteConfirm(activity.id);
                                   }}
-                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg transition-colors ${
-                                    canDelete(activity)
-                                      ? 'bg-red-50 text-red-700 hover:bg-red-100'
-                                      : 'bg-gray-50 text-gray-400 cursor-not-allowed'
-                                  }`}
-                                  title={canDelete(activity) ? 'ลบ' : 'ไม่สามารถลบได้ เนื่องจากมีผู้เข้าร่วมแล้ว'}
-                                  disabled={!canDelete(activity)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg transition-colors bg-red-50 text-red-700 hover:bg-red-100"
+                                  title="ลบ"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                   ลบ
