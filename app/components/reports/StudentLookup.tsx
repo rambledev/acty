@@ -17,6 +17,7 @@ export default function StudentLookup() {
   const [q, setQ] = useState('');
   const [faculty, setFaculty] = useState('');
   const [program, setProgram] = useState('');
+  const [status, setStatus] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -38,15 +39,15 @@ export default function StudentLookup() {
 
   async function search(e?: React.FormEvent) {
     e?.preventDefault();
-    console.log('[StudentLookup][search] START', { q, faculty, program });
+    console.log('[StudentLookup][search] START', { q, faculty, program, status });
     setLoading(true); setError('');
     try {
-      const sp = new URLSearchParams({ q, faculty, program });
+      const sp = new URLSearchParams({ q, faculty, program, status });
       const d = await getJson(`/api/students/lookup?${sp}`);
       setRows(d.students); setTotal(d.total);
       console.log('[StudentLookup][search] END', { count: d.students.length });
     } catch (err) {
-      console.error('[StudentLookup][search] ERROR', { error: err, q, faculty, program });
+      console.error('[StudentLookup][search] ERROR', { error: err, q, faculty, program, status });
       setError((err as Error).message);
     } finally { setLoading(false); }
   }
@@ -58,7 +59,7 @@ export default function StudentLookup() {
       <h1 className="text-2xl font-bold text-gray-800 mb-1">ตรวจสอบข้อมูลนักศึกษา</h1>
       <p className="text-sm text-gray-600 mb-4">ค้นหาจากรหัสนักศึกษา หรือชื่อ-สกุล และเลือกคณะ/สาขาเพื่อกรองรายชื่อ</p>
 
-      <form onSubmit={search} className="bg-white rounded-xl shadow-sm border border-green-100 p-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto] mb-4">
+      <form onSubmit={search} className="bg-white rounded-xl shadow-sm border border-green-100 p-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr_auto] mb-4">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="รหัสนักศึกษา, ชื่อ หรือ สกุล" className={field} aria-label="ค้นหา" />
         <select value={faculty} disabled={locked} onChange={(e) => { setFaculty(e.target.value); setProgram(''); }} className={field} aria-label="คณะ">
           <option value="">ทุกคณะ</option>
@@ -67,6 +68,11 @@ export default function StudentLookup() {
         <select value={program} disabled={!faculty} onChange={(e) => setProgram(e.target.value)} className={field} aria-label="สาขา">
           <option value="">ทุกสาขา</option>
           {programs.map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className={field} aria-label="ผลการประเมิน">
+          <option value="">ผ่านและไม่ผ่าน</option>
+          <option value="passed">ผ่านเกณฑ์</option>
+          <option value="failed">ยังไม่ผ่านเกณฑ์</option>
         </select>
         <button type="submit" disabled={loading} className="inline-flex items-center justify-center gap-2 px-5 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 disabled:opacity-50">
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />} ค้นหา

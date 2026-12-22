@@ -1,7 +1,7 @@
 // app/api/students/lookup/route.ts
 // Student lookup for staff, executives and admins.
 // GET ?options=1                      -> faculty > program tree (within the caller's scope)
-// GET ?q=&faculty=&program=           -> matching students (max LIMIT)
+// GET ?q=&faculty=&program=&status=passed|failed         -> matching students (max LIMIT)
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getStudentLookupScope } from '@/lib/auth';
@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
     q: sp.get('q')?.slice(0, 100) ?? null,
     faculty: sp.get('faculty') || null,
     program: sp.get('program') || null,
+    status: ['passed', 'failed'].includes(sp.get('status') ?? '') ? sp.get('status') : null,
   };
   console.log('[StudentLookup][GET] START', { options: sp.get('options'), ...filter });
   const scope = await getStudentLookupScope();
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Nothing chosen yet: do not dump the whole table
-    if (!filter.q?.trim() && !filter.faculty && !filter.program) return NextResponse.json({ students: [], total: 0 });
+    if (!filter.q?.trim() && !filter.faculty && !filter.program && !filter.status) return NextResponse.json({ students: [], total: 0 });
 
     const PASSED = passedSql(await getRequiredHours());
     const where = whereSql(filter, PASSED);
