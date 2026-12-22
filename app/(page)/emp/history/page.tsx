@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import CreatedActivities from './CreatedActivities';
-import { realHistory } from '@/lib/test-students';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +16,7 @@ export default async function EmployeeHistoryPage() {
   const activities = await prisma.activity.findMany({
     where: { createdById: session.user.id },
     orderBy: { createdAt: 'desc' },
-    select: { id: true, name: true, group: true, hours: true, startDate: true, createdAt: true, _count: { select: { activityHistories: { where: realHistory } } } },
+    select: { id: true, name: true, group: true, hours: true, startDate: true, createdAt: true, _count: { select: { activityHistories: true } } },
   });
   console.log('[EmployeeHistoryPage] END', { count: activities.length });
 

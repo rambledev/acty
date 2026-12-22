@@ -5,7 +5,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/session';
-import { realHistory } from '@/lib/test-students';
 
 // ฟังก์ชันตรวจสอบ session
 async function getSession(request: NextRequest) {
@@ -57,7 +56,7 @@ export async function GET(
         },
         _count: {
           select: {
-            activityHistories: { where: realHistory },
+            activityHistories: true,
             qrCodes: true,
           },
         },

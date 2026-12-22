@@ -5,7 +5,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getSession, getReportScope } from '@/lib/auth';
-import { realStudent } from '@/lib/test-students';
 import { NO_FACULTY, NO_PROGRAM } from '@/lib/report-sql';
 
 // Same matching as the report SQL: the "(ไม่ระบุ...)" label means an empty column
@@ -36,7 +35,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
     if (scope?.faculty) faculty = scope.faculty;
 
-    const and: Prisma.StudentWhereInput[] = [realStudent];
+    const and: Prisma.StudentWhereInput[] = []; // the demo student is listed too (remove with the demo cleanup)
     if (faculty) and.push(match('faculty', faculty, NO_FACULTY));
     if (faculty && program) and.push(match('program', program, NO_PROGRAM));
     const student: Prisma.StudentWhereInput = { AND: and };
